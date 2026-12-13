@@ -1,4 +1,7 @@
 # FRAME LAB
+
+**[Open FRAME LAB](https://frame-lab-framexman.framexman887291.chatgpt.site)**
+
 A private journal for mouse-control scores. Start in the sample dashboard, then select **Start my workspace** to keep your own data in this browser. Samples disappear on refresh. Browser data does not travel between devices or origins. Export before clearing site storage or moving hosts.
 
 ## Architecture and setup
