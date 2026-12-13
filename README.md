@@ -15,7 +15,14 @@ With these variables the UI requires an emailed link for private records. A fres
 ## Complete Aim V2 · Season 1
 Open **Stats folder**. Select **Upload Stats folder** for a single scan or drop the folder into the import area. For ongoing updates, select **Connect Stats folder** in desktop Chrome or Edge. Choose FPSAimTrainer/FPSAimTrainer/stats/. This grants read-only access. Other scenarios remain in History and Analytics without changing the nine-course routine. All dashboard views share the same folder watcher. It checks every 15 seconds when the browser allows it. Closing the browser stops checks. Open Import to reconnect, rescan manually or disconnect. Other browsers can upload files or a folder again.
 
-The personal ladder uses your earliest positive score per course. Each 5% gain in personal best advances one tier from Iron through Bronze, Silver, Gold, Platinum, Diamond, Ascendant, Immortal and Radiant to Frame (+45%). These custom milestones are independent of official ranks. Earlier imports can move the starting score.
+### Scoresheet and rank
+On **Benchmarks**, use Scores to see your personal best and gap, Targets for the full rank ladder, and Trends for recent averages, change and variation. Select a scenario to inspect its thresholds or open Analytics. Category cards filter the scoresheet. All Season 1 ranks use personal bests from the available history and are independent of the chart date range. No reimport is required.
+
+- **Source** — [Voltaic KovaaK’s Season 5 Novice](https://voltaic.gg/benchmarks/kovaaks_s5) provides the Iron to Gold scores for Raw Control, Controlsphere, Ground and Aether. FRAME LAB sets the remaining goals, including all Small variants. Those custom targets are initial design choices and have no percentile calibration. See [benchmark definitions](lib/benchmark.ts).
+- **Energy** — Iron starts at 100, each tier adds 100, and Frame caps the scale at 1,000. Interpolate linearly between targets starting at zero. For example, Raw Control at 2,337.5 is midway between Iron and Bronze and yields 150 energy.
+- **Season rank** — Average energy within Tracking, Clicking and Switching, then weight each represented category equally. Displayed energy rounds down. Unplayed courses are excluded and the result is provisional until all nine have scores. Complete rank is the highest tier reached on all nine. This custom system does not grant an official Voltaic rank.
+- **Insights** — Closest rank uses the smallest gap divided by the target. Biggest change compares the latest five attempts with the prior five by absolute percentage change. Most consistent uses the smallest coefficient of variation over five runs. Undefined comparisons are excluded.
+- **Other scenarios** — These still use the original personal ladder starting at the first positive score and increasing by 5% of that score per tier. They do not affect Season 1.
 
 ## File formats
 Log runs manually or open Import. For an alternative source, select .perf files from FPSAimTrainer/FPSAimTrainer/performances/. Use the stats/ folder for supported CSV files. Example:

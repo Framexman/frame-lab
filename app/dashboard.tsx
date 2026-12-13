@@ -1,5 +1,5 @@
 "use client";
-import { useEffectEvent, useState, useEffect, FormEvent } from "react";
+import { useMemo, useEffectEvent, useState, useEffect, FormEvent } from "react";
 import {
   LayoutDashboard,
   ChartNoAxesCombined,
@@ -30,7 +30,8 @@ import { schema, Row, Run, fingerprint } from "../lib/data";
 import { mean, sd, delta } from "../lib/stats";
 import { forget } from "../lib/folder";
 import { Charts, Consistency, fmt, pct, day } from "./chart";
-import Season from "./season";
+import Season, { RankLink } from "./season";
+import { summarize } from "../lib/benchmark";
 import { courseName } from "../lib/season";
 
 import Importer from "./import";
@@ -169,9 +170,14 @@ export default function Dashboard() {
     localStorage.setItem("mode", "local");
     await load("local");
   }
-  const runs = st.runs
-    .map((r) => ({ ...r, scenario: courseName(r.scenario) }))
-    .sort((a, b) => a.started_at.localeCompare(b.started_at));
+  const report = useMemo(() => summarize(st.runs), [st.runs]);
+  const runs = useMemo(
+    () =>
+      st.runs
+        .map((r) => ({ ...r, scenario: courseName(r.scenario) }))
+        .sort((a, b) => a.started_at.localeCompare(b.started_at)),
+    [st.runs],
+  );
   const names = [...new Set(runs.map((r) => r.scenario))],
     scenario = names.includes(sel) ? sel : runs.at(-1)?.scenario || "";
   const all = runs.filter((r) => r.scenario === scenario),
@@ -549,7 +555,7 @@ export default function Dashboard() {
         {!modal && banner}
         {page === "Benchmarks" && (
           <Season
-            runs={runs}
+            report={report}
             select={(name) => {
               A(name);
               T(0);
@@ -594,6 +600,7 @@ export default function Dashboard() {
         {page === "Analytics" && !scenario && (
           <article>Import a score to view your statistics.</article>
         )}
+        {page === "Overview" && <RankLink report={report} />}
         {page === "Overview" && scenario && (
           <div className="row context">
             <span>

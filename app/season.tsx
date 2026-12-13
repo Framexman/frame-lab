@@ -1,7 +1,19 @@
-import { courses, minutes, courseName } from "../lib/season";
+import { useState, type CSSProperties } from "react";
+import { minutes } from "../lib/season";
 import { rank, tiers } from "../lib/rank";
-import { Gem, ChevronRight, Orbit, Focus, Activity } from "lucide-react";
-import type { Run } from "../lib/data";
+import { indexFor, type Report, type Course } from "../lib/benchmark";
+import {
+  Gem,
+  ChevronRight,
+  Orbit,
+  Focus,
+  Activity,
+  ArrowUpRight,
+  Check,
+  TrendingUp,
+  Target,
+  ChartNoAxesCombined,
+} from "lucide-react";
 const hues = [
   "#bcc2d0",
   "#f1b17f",
@@ -14,142 +26,523 @@ const hues = [
   "#fff2aa",
   "#bc9aff",
 ];
+const tint = (i: number) =>
+  ({ "--hue": hues[i] ?? "#9d9db0" }) as CSSProperties;
 const fmt = (n: number) =>
-  n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  Number.isFinite(n)
+    ? n.toLocaleString("en-US", { maximumFractionDigits: 2 })
+    : "—";
+const gap = (n: number) => (n > 0 && n < 0.01 ? "<0.01" : fmt(n));
+const signed = (n: number) =>
+  Number.isFinite(n) ? (n > 0 ? "+" : "") + fmt(n) + "%" : "—";
+function Emblem({ index }: { index: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="rankEmblem"
+      viewBox="0 0 100 104"
+      style={tint(index)}
+    >
+      <path
+        d="M50 3 94 27 89 70 50 101 11 70 6 27Z"
+        fill="currentColor"
+        opacity=".09"
+      />
+      <path
+        d="M50 10 87 30 82 67 50 93 18 67 13 30Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+      />
+      <path
+        d="M8 31 39 46 50 66 61 46 92 31 77 61 50 83 23 61Z"
+        fill="currentColor"
+        opacity={index < 0 ? 0.32 : 0.85}
+      />
+      <path d="M50 20 65 34 50 54 35 34Z" fill="currentColor" />
+      <path d="M50 20V54L35 34Z" fill="#fff" opacity=".4" />
+      <path
+        d="M18 47 50 72 82 47 76 59 50 80 24 59Z"
+        fill="#090b17"
+        opacity=".55"
+      />
+    </svg>
+  );
+}
+function Tier({ index }: { index: number }) {
+  return index < 0 ? (
+    <small>Unranked</small>
+  ) : (
+    <span className="tier" style={{ color: hues[index] }}>
+      <Gem size={14} />
+      {tiers[index]}
+    </span>
+  );
+}
+export function RankLink({ report: r }: { report: Report }) {
+  if (!r.played) return null;
+  return (
+    <a className="rankLink" href="#benchmarks" style={tint(r.index)}>
+      <Emblem index={r.index} />
+      <div>
+        <b>
+          {tiers[r.index] ?? "Unranked"}
+          {!r.full ? " · Provisional" : ""}
+        </b>
+        <small>
+          {r.energy} energy · {r.played}/9 recorded
+        </small>
+      </div>
+      <span>
+        {r.closest
+          ? gap(r.closest.level!.gap) +
+            " points to " +
+            tiers[r.closest.level!.index + 1] +
+            " in " +
+            r.closest.name
+          : "View season benchmarks"}
+      </span>
+      <ChevronRight />
+    </a>
+  );
+}
+function Insights({
+  report: r,
+  inspect,
+}: {
+  report: Report;
+  inspect: (row: Course) => void;
+}) {
+  const near = r.closest,
+    gain = r.improving[0],
+    steady = r.steady;
+  const decline = r.improving.at(-1);
+  const change =
+    decline && gain && Math.abs(decline.change) > Math.abs(gain.change)
+      ? decline
+      : gain;
+  const items = [
+    {
+      title: "Closest rank up",
+      icon: Target,
+      row: near,
+      value: near
+        ? gap(near.level!.gap) + " points to " + tiers[near.level!.index + 1]
+        : r.played
+          ? "All played at Frame"
+          : "Waiting for scores",
+      note: near
+        ? "PB " + fmt(near.best!) + " · Target " + fmt(near.level!.next!)
+        : "Based on the smallest percentage gap",
+    },
+    {
+      title: "Biggest change",
+      icon: TrendingUp,
+      row: change,
+      value: change ? signed(change.change) : "Needs 10 runs",
+      note: "Last 5 average vs. previous 5",
+    },
+    {
+      title: "Most consistent",
+      icon: Activity,
+      row: steady,
+      value: steady ? fmt(steady.variation) + "% variation" : "Needs 5 runs",
+      note: "Lowest relative spread over 5 runs",
+    },
+  ];
+  return (
+    <div className="insights">
+      {items.map(({ title, icon: Icon, row, value, note }) => (
+        <button
+          type="button"
+          key={title}
+          disabled={!row}
+          onClick={() => row && inspect(row)}
+        >
+          <span>
+            <Icon />
+            {title}
+            {row && <ArrowUpRight />}
+          </span>
+          <b>{value}</b>
+          {row && <span>{row.name}</span>}
+          <small>{note}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
 export default function Season({
-  runs,
+  report: r,
   select,
 }: {
-  runs: Run[];
+  report: Report;
   select: (name: string) => void;
 }) {
-  const groups = new Map<string, number[]>();
-  for (const r of runs) {
-    const name = courseName(r.scenario);
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name)!.push(r.score);
-  }
-  const count = courses.filter(([name]) => groups.has(name)).length;
-  const other = [...groups.keys()].filter(
-    (n) => !courses.some(([title]) => title === n),
-  );
-  function row(name: string, skill: string, i: number, time?: number) {
-    const scores = groups.get(name) || [],
-      level = rank(scores);
-    const Icon = i < 4 ? Activity : i < 7 ? Focus : Orbit;
-    const best = scores.length ? scores.reduce((a, b) => Math.max(a, b)) : 0;
-    return (
-      <tr key={name}>
-        <td>
-          <div className="course">
-            <span className={"badge b" + (i < 4 ? 0 : i < 7 ? 1 : 2)}>
-              <Icon size={17} />
-            </span>
-            <div>
-              {name}
-              <small>
-                {skill}
-                {time ? " · " + time + " min" : ""}
-              </small>
-            </div>
-          </div>
-        </td>
-        <td className="attempts">{scores.length}</td>
-        <td>
-          <b>{scores.length ? fmt(best) : "—"}</b>
-        </td>
-        <td>
-          {level ? (
-            <span className="tier" style={{ color: hues[level.index] }}>
-              <Gem size={15} />
-              {tiers[level.index]}
-            </span>
-          ) : (
-            <small>Unranked</small>
-          )}
-        </td>
-        <td>
-          {level?.next ? (
-            <>
-              {fmt(level.next)}
-              <small>{tiers[level.index + 1]}</small>
-            </>
-          ) : level ? (
-            "Max"
-          ) : (
-            "—"
-          )}
-        </td>
-        <td>
-          {scores.length > 0 && (
-            <button
-              type="button"
-              aria-label={"Analyze " + name}
-              onClick={() => select(name)}
-            >
-              <ChevronRight size={16} />
-            </button>
-          )}
-        </td>
-      </tr>
-    );
-  }
-  function board(rows: React.ReactNode) {
-    return (
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Scenario</th>
-              <th className="attempts">Runs</th>
-              <th>Best</th>
-              <th>Rank</th>
-              <th>Next</th>
-              <th aria-label="Analyze" />
-            </tr>
-          </thead>
-          <tbody>{rows}</tbody>
-        </table>
-      </div>
-    );
+  const [mode, setMode] = useState("Scores");
+  const [picked, setPicked] = useState<string>("");
+  const chosen =
+    r.rows.find((c) => c.name === picked) ??
+    r.closest ??
+    r.rows.find((c) => c.level) ??
+    r.rows[0];
+  const [group, setGroup] = useState("All");
+  const next = tiers[r.index + 1];
+  const below = r.rows.filter((c) => c.level && c.level.index < r.index);
+  function inspect(row: Course) {
+    setPicked(row.name);
+    setGroup("All");
+    document.getElementById("course-detail")?.focus();
   }
   return (
     <>
-      <article className="board">
-        <div className="row">
+      <article className="seasonHero" style={tint(r.index)}>
+        <div className="heroName">
+          <small className="eyebrow">SEASON 01 · {minutes} MIN</small>
+          <h2>Complete Aim V2</h2>
+          <div>{r.played} of 9 courses recorded</div>
+        </div>
+        <div className="heroRating">
+          <Emblem index={r.index} />
           <div>
-            <small className="eyebrow">SEASON 01 · {minutes} MIN</small>
-            <h2>Complete Aim V2</h2>
-          </div>
-          <div className="tally">
-            <b>{count}</b> / {courses.length}
-            <small>Courses recorded</small>
+            <small>{r.full ? "Season rank" : "Provisional rank"}</small>
+            <strong>{tiers[r.index] ?? "Unranked"}</strong>
+            <span>
+              {r.energy} energy{" "}
+              {next
+                ? "· " + ((r.index + 2) * 100 - r.energy) + " to " + next
+                : "· Maximum"}
+            </span>
           </div>
         </div>
-        {board(
-          courses.map(([name, time, skill], i) => row(name, skill, i, time)),
-        )}
-        <details>
-          <summary>How personal ranks work</summary>
-          <p>
-            Iron starts at your earliest positive score. Each 5% improvement
-            over that score earns one tier. Earlier imports can change your
-            starting score.
-          </p>
-          <div className="tiers">
-            {tiers.map((name, i) => (
-              <span key={name} style={{ color: hues[i] }}>
-                {name} +{i * 5}%
+        <div className="heroComplete">
+          <small>Complete rank</small>
+          <b>{tiers[r.complete] ?? "—"}</b>
+          <span>
+            {!r.full
+              ? 9 - r.played + " courses remaining"
+              : below.length
+                ? below.length + " below " + tiers[r.index]
+                : r.complete < 0
+                  ? "Below Iron on at least one course"
+                  : "All courses at " + tiers[r.complete] + " or higher"}
+          </span>
+        </div>
+      </article>
+      <div className="categoryCards">
+        {r.groups.map(({ name, energy, rows, played }, i) => {
+          const Icon = [Activity, Focus, Orbit][i],
+            index = energy === null ? -1 : indexFor(energy);
+          return (
+            <button
+              type="button"
+              key={name}
+              aria-pressed={group === name}
+              onClick={() => setGroup(group === name ? "All" : name)}
+            >
+              <span className={"badge b" + i}>
+                <Icon size={18} />
               </span>
+              <div>
+                {name}
+                <small>
+                  {played}/{rows.length} recorded
+                </small>
+              </div>
+              <div>
+                {energy === null ? "—" : Math.floor(energy) + " E"}
+                <small style={{ color: hues[index] }}>
+                  {tiers[index] ?? "Unranked"}
+                </small>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {r.played > 0 && <Insights report={r} inspect={inspect} />}
+      <article className="board sheet">
+        <div className="row">
+          <h2>{group === "All" ? "Scoresheet" : group}</h2>
+          <div className="rankTabs">
+            {["Scores", "Targets", "Trends"].map((v) => (
+              <button
+                type="button"
+                key={v}
+                aria-pressed={v === mode}
+                onClick={() => setMode(v)}
+              >
+                {v}
+              </button>
             ))}
           </div>
+        </div>
+        <div className="row sheetNote">
+          <small>
+            {mode === "Targets"
+              ? "Scores needed for each rank · Highlighted cells reached"
+              : mode === "Trends"
+                ? "Recent averages use up to 5 runs. Change compares two sets of 5."
+                : "Select a scenario to see all targets and recent performance."}
+          </small>
+          {group !== "All" && (
+            <button
+              className="plain"
+              type="button"
+              onClick={() => setGroup("All")}
+            >
+              Show all
+            </button>
+          )}
+        </div>
+        <div className="scroll">
+          <table className={"rankTable " + mode}>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>PB</th>
+                {mode === "Targets" ? (
+                  tiers.map((t, i) => (
+                    <th key={t} style={{ color: hues[i] }}>
+                      {t}
+                    </th>
+                  ))
+                ) : mode === "Trends" ? (
+                  <>
+                    <th>Runs</th>
+                    <th>Latest</th>
+                    <th>Avg. 5</th>
+                    <th>Change</th>
+                    <th>CV</th>
+                  </>
+                ) : (
+                  <>
+                    <th>Rank</th>
+                    <th>Energy</th>
+                    <th>Next target</th>
+                    <th>Gap</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            {r.groups
+              .filter((g) => group === "All" || group === g.name)
+              .map((g) => (
+                <tbody key={g.name}>
+                  <tr className="groupTitle">
+                    <th
+                      scope="rowgroup"
+                      colSpan={
+                        mode === "Targets" ? 12 : mode === "Scores" ? 6 : 7
+                      }
+                    >
+                      {g.name}
+                    </th>
+                  </tr>
+                  {g.rows.map((c) => (
+                    <tr
+                      key={c.name}
+                      className={picked === c.name ? "picked" : ""}
+                    >
+                      <td>
+                        <button
+                          className="courseJump"
+                          type="button"
+                          onClick={() => inspect(c)}
+                        >
+                          <span>
+                            {c.name}
+                            <small>
+                              {c.skill} · {c.minutes} min
+                            </small>
+                          </span>
+                          <ChevronRight size={15} />
+                        </button>
+                      </td>
+                      <td>
+                        <b>{fmt(c.best ?? NaN)}</b>
+                      </td>
+                      {mode === "Targets" ? (
+                        c.targets.map((target, i) => (
+                          <td
+                            key={target}
+                            style={tint(i)}
+                            className={
+                              c.level && i <= c.level.index ? "earned" : ""
+                            }
+                          >
+                            {fmt(target)}
+                            {c.level && i === c.level.index && (
+                              <Check aria-label="Current tier" size={12} />
+                            )}
+                          </td>
+                        ))
+                      ) : mode === "Trends" ? (
+                        <>
+                          <td>{c.scores.length}</td>
+                          <td>{fmt(c.scores.at(-1) ?? NaN)}</td>
+                          <td>{fmt(c.avg)}</td>
+                          <td
+                            className={
+                              c.change < 0 ? "red" : c.change > 0 ? "green" : ""
+                            }
+                          >
+                            {signed(c.change)}
+                          </td>
+                          <td>
+                            {isFinite(c.variation)
+                              ? fmt(c.variation) + "%"
+                              : "—"}
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td>
+                            <Tier index={c.level?.index ?? -1} />
+                          </td>
+                          <td>{c.level ? Math.floor(c.level.energy) : "—"}</td>
+                          <td>
+                            {c.level && !c.level.next ? (
+                              "Max"
+                            ) : (
+                              <>
+                                {fmt(c.level?.next ?? c.targets[0])}
+                                <small>
+                                  {tiers[(c.level?.index ?? -1) + 1]}
+                                </small>
+                              </>
+                            )}
+                          </td>
+                          <td>{c.level?.next ? gap(c.level.gap) : "—"}</td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+          </table>
+        </div>
+        <details>
+          <summary>Scoring and sources</summary>
+          <p>
+            <a href="https://voltaic.gg/benchmarks/kovaaks_s5">
+              Voltaic S5 Novice ↗
+            </a>{" "}
+            provides Iron through Gold for the four tracking courses. All higher
+            tiers and every clicking and switching target are custom FRAME LAB
+            goals. Small variants are separate courses. Your rank here is a
+            FRAME LAB rank.
+          </p>
+          <p>
+            Iron earns 100 energy. Each tier adds 100 up to Frame at 1,000.
+            Scores between targets earn proportional credit. Each category
+            averages its recorded courses, then the season averages the recorded
+            categories equally. Energy displays round down. Until all nine
+            scores are in, ranks can change as more courses are added.
+          </p>
+          <p>
+            Complete is the highest rank reached on every course. CV is standard
+            deviation divided by the absolute mean of the latest five scores.
+            Lower CV means less variation.
+          </p>
         </details>
       </article>
-      {!!other.length && (
+      <article className="board courseDetail" id="course-detail" tabIndex={-1}>
+        <div className="row">
+          <div>
+            <small className="eyebrow">
+              {chosen.group.toUpperCase()} · {chosen.scores.length} RUNS
+            </small>
+            <h2>{chosen.name}</h2>
+          </div>
+          {chosen.level ? (
+            <button type="button" onClick={() => select(chosen.name)}>
+              <ChartNoAxesCombined />
+              Open analytics
+            </button>
+          ) : (
+            <a href="#import">Import stats →</a>
+          )}
+        </div>
+        <p>
+          {chosen.level
+            ? "Best " +
+              fmt(chosen.best!) +
+              " · Recent average " +
+              fmt(chosen.avg) +
+              (chosen.level.next
+                ? " · " +
+                  gap(chosen.level.gap) +
+                  " more points for " +
+                  tiers[chosen.level.index + 1]
+                : " · Maximum rank")
+            : "First target · " + fmt(chosen.targets[0]) + " for Iron"}
+        </p>
+        <div className="targetTiles">
+          {tiers.map((t, i) => (
+            <div
+              key={t}
+              style={tint(i)}
+              className={
+                chosen.level && i <= chosen.level.index ? "earned" : ""
+              }
+            >
+              <small>{t}</small>
+              <b>{fmt(chosen.targets[i])}</b>
+              {chosen.level && i <= chosen.level.index && (
+                <Check size={12} aria-label="Reached" />
+              )}
+            </div>
+          ))}
+        </div>
+        <small>
+          {chosen.novice
+            ? "Voltaic S5 Novice through Gold · FRAME LAB above Gold"
+            : "Custom FRAME LAB targets"}
+        </small>
+      </article>
+      {!!r.other.size && (
         <article className="board">
           <h2>Other scenarios</h2>
-          <p>These saved scores are outside the nine Season 1 courses.</p>
-          {board(other.map((name, i) => row(name, "Additional scenario", i)))}
+          <p>
+            These keep the personal ladder of 5% per tier from your earliest
+            positive score. They do not affect season energy.
+          </p>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scenario</th>
+                  <th>PB</th>
+                  <th>Personal rank</th>
+                  <th>Next target</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...r.other].map(([name, scores]) => {
+                  const level = rank(scores);
+                  return (
+                    <tr key={name}>
+                      <td>
+                        <button
+                          type="button"
+                          className="courseJump"
+                          onClick={() => select(name)}
+                        >
+                          {name}
+                          <ChevronRight size={14} />
+                        </button>
+                      </td>
+                      <td>{fmt(scores.reduce((a, b) => Math.max(a, b)))}</td>
+                      <td>
+                        <Tier index={level?.index ?? -1} />
+                      </td>
+                      <td>{fmt(level?.next ?? NaN)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </article>
       )}
     </>

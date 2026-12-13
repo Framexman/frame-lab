@@ -800,3 +800,433 @@ main a.previewSeason {
     padding-bottom: 4px;
   }
 }
+
+/* Season scoresheet */
+.seasonHero,
+.categoryCards,
+.insights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.seasonHero {
+  grid-template-columns: 1fr 1.15fr 0.8fr;
+  align-items: center;
+  gap: 20px;
+  padding: 25px 28px;
+  background:
+    radial-gradient(
+      ellipse at 49% 120%,
+      color-mix(in srgb, var(--hue) 13%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(110deg, #1c1929, #13151f);
+  border-color: #343143;
+}
+.heroName h2 {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  margin: 4px 0;
+}
+.heroName div,
+.seasonHero span,
+.sheetNote small {
+  font-size: 12px;
+  color: #b8bacb;
+}
+.heroRating,
+.rankLink {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.seasonHero small:not(.eyebrow) {
+  display: block;
+  color: #c1bfd3;
+}
+.heroRating strong,
+.heroComplete b {
+  margin: 2px 0;
+  color: var(--hue);
+  font-size: 24px;
+  line-height: 1.3;
+  display: block;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.heroComplete {
+  border-left: 1px solid #ffffff18;
+  padding-left: 24px;
+}
+.heroComplete b {
+  color: #f4f2ff;
+}
+.rankEmblem,
+main .rankLink .rankEmblem {
+  width: 76px;
+  height: auto;
+  color: var(--hue);
+  filter: drop-shadow(
+    0 4px 14px color-mix(in srgb, var(--hue) 22%, transparent)
+  );
+  flex-shrink: 0;
+}
+main .rankLink {
+  display: flex;
+  gap: 12px;
+  background: linear-gradient(115deg, #201c30, #151520);
+  border: 1px solid #333044;
+  border-radius: 14px;
+  padding: 13px 20px;
+}
+main .rankLink .rankEmblem {
+  width: 40px;
+}
+.rankLink b {
+  color: var(--hue);
+  font-size: 15px;
+  display: block;
+}
+.rankLink span {
+  margin-left: auto;
+  color: #dad9eb;
+}
+.categoryCards button,
+.insights button {
+  background: #15161e;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 16px 19px;
+  text-align: left;
+  font-size: 14px;
+  justify-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+.categoryCards button[aria-pressed="true"],
+.insights button:enabled:hover,
+.categoryCards button:hover {
+  border-color: #8569db;
+  background: #211d31;
+}
+.categoryCards button div:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.categoryCards small,
+.rankLink small {
+  display: block;
+  font-size: 12px;
+}
+.insights button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.insights button:disabled {
+  opacity: 1;
+  color: #c9cbd9;
+}
+.insights span {
+  color: #bdbecf;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  width: 100%;
+}
+.insights svg {
+  color: #af94ff;
+}
+.insights svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: #888a9d;
+}
+.insights b {
+  font-size: clamp(16px, 1.4vw, 21px);
+  letter-spacing: -0.04em;
+  margin: 5px 0;
+  font-weight: 600;
+}
+.insights small {
+  font-weight: 400;
+}
+.board.sheet {
+  padding: 22px;
+}
+.board.sheet > .row h2 {
+  font-size: 21px;
+}
+.rankTabs {
+  display: flex;
+  gap: 2px;
+  background: #0e0f15;
+  padding: 4px;
+  border-radius: 10px;
+}
+.rankTabs button {
+  background: none;
+  border: none;
+  color: #b7b7c7;
+  font-size: 12px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.rankTabs button[aria-pressed="true"] {
+  background: #302749;
+  color: #d5c5ff;
+  box-shadow: inset 0 0 0 1px #473b65;
+}
+.sheetNote {
+  margin-top: 12px;
+}
+.sheetNote button.plain {
+  color: #bcadff;
+  min-height: 20px;
+}
+.board table.rankTable {
+  margin: 12px 0 14px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.rankTable td,
+.rankTable th {
+  padding: 9px 10px;
+  text-align: right;
+}
+.rankTable td:first-child,
+.rankTable th:first-child {
+  text-align: left;
+}
+.rankTable tr:not(.groupTitle) > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #15161e;
+}
+.rankTable .groupTitle th {
+  padding: 8px 10px;
+  background: #211e30;
+  color: #c3afff;
+  letter-spacing: 0.13em;
+  border: 0;
+}
+.rankTable tbody:nth-of-type(2) .groupTitle th {
+  color: #70debe;
+  background: #152825;
+}
+.rankTable tbody:nth-of-type(3) .groupTitle th {
+  color: #90baff;
+  background: #1a2130;
+}
+.rankTable .picked td,
+.rankTable .picked td:first-child {
+  background: #222033;
+}
+.board td button.courseJump {
+  min-height: 38px;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.courseJump:hover,
+.courseJump:hover svg {
+  color: #c4aaff;
+}
+.courseJump svg {
+  color: #7c798f;
+}
+.rankTable.Targets td:not(:first-child) {
+  min-width: 64px;
+  text-align: center;
+  padding-inline: 6px;
+}
+.rankTable.Targets th:not(:first-child) {
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+.rankTable.Targets td.earned,
+.targetTiles .earned {
+  background: color-mix(in srgb, var(--hue) 11%, #14151b);
+  color: var(--hue);
+}
+.earned svg {
+  display: inline;
+  margin-left: 3px;
+  vertical-align: middle;
+}
+.courseDetail {
+  scroll-margin: 24px;
+}
+.courseDetail:focus {
+  outline: 1px solid #8670cd;
+}
+.board.courseDetail h2 {
+  font-size: 21px;
+}
+.targetTiles {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin: 18px 0;
+}
+.targetTiles div {
+  padding: 10px 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  text-align: center;
+  background: #101118;
+}
+.targetTiles small {
+  color: var(--hue);
+  margin-bottom: 5px;
+}
+.targetTiles b {
+  font-size: 13px;
+}
+@media (max-width: 1240px) {
+  .targetTiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .seasonHero {
+    padding: 20px;
+    gap: 14px;
+  }
+  .rankEmblem {
+    width: 56px;
+  }
+  .heroComplete {
+    padding-left: 15px;
+  }
+  .categoryCards button,
+  .insights button {
+    padding: 13px;
+    gap: 6px;
+  }
+  .categoryCards button {
+    font-size: 13px;
+  }
+  .categoryCards small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1000px) {
+  .categoryCards .badge {
+    display: none;
+  }
+  .seasonHero {
+    grid-template-columns: 1fr 1fr;
+  }
+  .heroName {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .heroName div {
+    margin-left: auto;
+  }
+}
+@media (max-width: 700px) {
+  .heroName {
+    display: block;
+  }
+  .categoryCards,
+  .insights {
+    gap: 6px;
+  }
+  .categoryCards button {
+    display: block;
+    text-align: center;
+    padding: 10px 3px;
+  }
+  .categoryCards button div:last-child {
+    text-align: center;
+    margin: 6px 0 0;
+  }
+  .insights {
+    grid-template-columns: 1fr;
+  }
+  .insights button {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 4px 8px;
+  }
+  .insights b {
+    margin: 0;
+    text-align: right;
+    font-size: 14px;
+  }
+  .insights small {
+    text-align: right;
+    font-size: 11px;
+  }
+  .insights span svg:last-child:not(:first-child) {
+    display: none;
+  }
+  .seasonHero {
+    padding: 15px;
+    gap: 12px;
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .heroRating {
+    gap: 6px;
+  }
+  .heroRating strong,
+  .heroComplete b {
+    font-size: 18px;
+  }
+  .rankEmblem {
+    width: 36px;
+  }
+  .seasonHero span {
+    font-size: 11px;
+  }
+  .rankLink span {
+    display: none;
+  }
+  .rankLink > svg:last-child {
+    margin-left: auto;
+  }
+  .board.sheet {
+    padding: 14px;
+  }
+  .rankTable tr:not(.groupTitle) > :first-child {
+    white-space: normal;
+    min-width: 132px;
+    max-width: 158px;
+  }
+  .rankTable .courseJump {
+    font-size: 12px;
+    gap: 2px !important;
+  }
+  .rankTable .courseJump svg {
+    display: none;
+  }
+  .board .rankTable td,
+  .board .rankTable th {
+    padding: 8px 6px;
+  }
+  .targetTiles {
+    gap: 3px;
+  }
+  .targetTiles b {
+    font-size: 11px;
+  }
+  .board .targetTiles small:not(.eyebrow) {
+    font-size: 10px;
+  }
+  .targetTiles .earned svg {
+    display: none;
+  }
+}

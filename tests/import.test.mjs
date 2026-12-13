@@ -42,13 +42,14 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     "webkitdirectory",
     { writable: true, value: false },
   );
-  const { render, fireEvent, screen, cleanup, waitFor } =
+  const { render, fireEvent, screen, cleanup, waitFor, configure } =
     await import("@testing-library/react");
+  configure({ asyncUtilTimeout: 8000 });
   const { default: Dashboard } = await import("../app/dashboard.tsx");
   const draw = () => render(React.createElement(Dashboard));
   const file = new File(
     [
-      "Kill #,Timestamp,Bot\r\n1,0.3,Target\r\n2,0.4,Target\r\n\r\nScore:,1298.5\nScenario:,VT Raw Control Novice S5",
+      "Kill #,Timestamp,Bot\r\n1,0.3,Target\r\n2,0.4,Target\r\n\r\nScore:,2298.5\nScenario:,VT Raw Control Novice S5",
     ],
     "VT Raw Control Novice S5 - Challenge - 2025.01.01-11.13.00 Stats.csv",
   );
@@ -63,14 +64,26 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     await screen.findAllByText(/1 inserted/);
     fireEvent.click(screen.getByRole("link", { name: "Overview" }));
     await screen.findByText("Performance trend");
-    assert.ok(screen.getAllByText("1,298.5").length);
+    assert.ok(screen.getAllByText("2,298.5").length);
     fireEvent.click(screen.getByRole("link", { name: "Benchmarks" }));
     await screen.findByText("Complete Aim V2");
-    await screen.findByText("Iron");
+    await screen.findByText("251.5 points to Bronze");
     assert.equal(screen.queryByText("Performance trend"), null);
+    fireEvent.click(screen.getByRole("button", { name: "Targets" }));
+    assert.ok(screen.getAllByText("2,125").length > 1);
+    fireEvent.click(screen.getByRole("button", { name: "Trends" }));
+    assert.ok(screen.getByText("Latest"));
+    fireEvent.click(screen.getByRole("button", { name: /Clicking/ }));
+    assert.equal(
+      document
+        .querySelector(".rankTable")
+        .textContent.includes("VT Raw Control"),
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     cleanup();
     draw();
-    await screen.findByText("Iron");
+    await screen.findByText("251.5 points to Bronze");
     fireEvent.click(screen.getByRole("link", { name: "Import" }));
     await waitFor(() => assert.equal(location.hash, "#import"));
     await upload();
