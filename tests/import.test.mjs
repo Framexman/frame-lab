@@ -64,6 +64,10 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     await screen.findAllByText(/1 inserted/);
     fireEvent.click(screen.getByRole("link", { name: "Overview" }));
     await screen.findByText("Performance trend");
+    assert.equal(
+      document.querySelector(".rankLink img")?.getAttribute("src"),
+      "./ranks/iron.svg",
+    );
     assert.ok(screen.getAllByText("2,298.5").length);
     fireEvent.click(screen.getByRole("link", { name: "Benchmarks" }));
     await screen.findByText("Complete Aim V2");
@@ -71,6 +75,26 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     assert.equal(screen.queryByText("Performance trend"), null);
     fireEvent.click(screen.getByRole("button", { name: "Targets" }));
     assert.ok(screen.getAllByText("2,125").length > 1);
+    const icons = [
+      "iron",
+      "bronze",
+      "silver",
+      "gold",
+      "platinum",
+      "diamond",
+      "ascendant",
+      "immortal",
+      "radiant",
+      "frame",
+    ].map((t) => "./ranks/" + t + ".svg");
+    for (const selector of [".targetTiles img", ".rankTable thead img"]) {
+      assert.deepEqual(
+        [...document.querySelectorAll(selector)].map((img) =>
+          img.getAttribute("src"),
+        ),
+        icons,
+      );
+    }
     fireEvent.click(screen.getByRole("button", { name: "Trends" }));
     assert.ok(screen.getByText("Latest"));
     fireEvent.click(screen.getByRole("button", { name: /Clicking/ }));

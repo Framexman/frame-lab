@@ -3,7 +3,6 @@ import { minutes } from "../lib/season";
 import { rank, tiers } from "../lib/rank";
 import { indexFor, type Report, type Course } from "../lib/benchmark";
 import {
-  Gem,
   ChevronRight,
   Orbit,
   Focus,
@@ -20,7 +19,7 @@ const hues = [
   "#dce6f3",
   "#ffd16e",
   "#68e3db",
-  "#95bcff",
+  "#d09cff",
   "#66de97",
   "#ff8394",
   "#fff2aa",
@@ -36,37 +35,32 @@ const gap = (n: number) => (n > 0 && n < 0.01 ? "<0.01" : fmt(n));
 const signed = (n: number) =>
   Number.isFinite(n) ? (n > 0 ? "+" : "") + fmt(n) + "%" : "—";
 function Emblem({ index }: { index: number }) {
+  const name = tiers[index];
+  if (!name)
+    return (
+      <svg
+        aria-hidden="true"
+        className="rankEmblem unranked"
+        viewBox="0 0 100 104"
+      >
+        <path
+          d="M50 10 87 30 82 67 50 93 18 67 13 30Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="none"
+        />
+        <path d="M36 50h28" stroke="currentColor" strokeWidth="5" />
+      </svg>
+    );
   return (
-    <svg
-      aria-hidden="true"
+    <img
+      alt=""
+      width={76}
+      height={76}
       className="rankEmblem"
-      viewBox="0 0 100 104"
       style={tint(index)}
-    >
-      <path
-        d="M50 3 94 27 89 70 50 101 11 70 6 27Z"
-        fill="currentColor"
-        opacity=".09"
-      />
-      <path
-        d="M50 10 87 30 82 67 50 93 18 67 13 30Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        fill="none"
-      />
-      <path
-        d="M8 31 39 46 50 66 61 46 92 31 77 61 50 83 23 61Z"
-        fill="currentColor"
-        opacity={index < 0 ? 0.32 : 0.85}
-      />
-      <path d="M50 20 65 34 50 54 35 34Z" fill="currentColor" />
-      <path d="M50 20V54L35 34Z" fill="#fff" opacity=".4" />
-      <path
-        d="M18 47 50 72 82 47 76 59 50 80 24 59Z"
-        fill="#090b17"
-        opacity=".55"
-      />
-    </svg>
+      src={`./ranks/${name.toLowerCase()}.svg`}
+    />
   );
 }
 function Tier({ index }: { index: number }) {
@@ -74,7 +68,7 @@ function Tier({ index }: { index: number }) {
     <small>Unranked</small>
   ) : (
     <span className="tier" style={{ color: hues[index] }}>
-      <Gem size={14} />
+      <Emblem index={index} />
       {tiers[index]}
     </span>
   );
@@ -217,7 +211,10 @@ export default function Season({
         </div>
         <div className="heroComplete">
           <small>Complete rank</small>
-          <b>{tiers[r.complete] ?? "—"}</b>
+          <b>
+            {r.complete >= 0 && <Emblem index={r.complete} />}
+            {tiers[r.complete] ?? "—"}
+          </b>
           <span>
             {!r.full
               ? 9 - r.played + " courses remaining"
@@ -240,9 +237,13 @@ export default function Season({
               aria-pressed={group === name}
               onClick={() => setGroup(group === name ? "All" : name)}
             >
-              <span className={"badge b" + i}>
-                <Icon size={18} />
-              </span>
+              {index >= 0 ? (
+                <Emblem index={index} />
+              ) : (
+                <span className={"badge b" + i}>
+                  <Icon size={18} />
+                </span>
+              )}
               <div>
                 {name}
                 <small>
@@ -303,6 +304,7 @@ export default function Season({
                 {mode === "Targets" ? (
                   tiers.map((t, i) => (
                     <th key={t} style={{ color: hues[i] }}>
+                      <Emblem index={i} />
                       {t}
                     </th>
                   ))
@@ -486,6 +488,7 @@ export default function Season({
                 chosen.level && i <= chosen.level.index ? "earned" : ""
               }
             >
+              <Emblem index={i} />
               <small>{t}</small>
               <b>{fmt(chosen.targets[i])}</b>
               {chosen.level && i <= chosen.level.index && (

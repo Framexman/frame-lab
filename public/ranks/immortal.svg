@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<title>immortal</title>
+<defs><linearGradient id="outer" ><stop offset="0" stop-color="#484d50"/><stop offset="0.5" stop-color="#484d50"/><stop offset="0.5" stop-color="#555654"/><stop offset="1" stop-color="#555654"/></linearGradient><linearGradient id="edge" ><stop offset="0" stop-color="#b6c6c0"/><stop offset="0.5" stop-color="#b6c6c0"/><stop offset="0.5" stop-color="#defff2"/><stop offset="1" stop-color="#defff2"/></linearGradient><linearGradient id="white" ><stop offset="0" stop-color="#c0bfba"/><stop offset="0.5" stop-color="#c0bfba"/><stop offset="0.5" stop-color="#f2f1e7"/><stop offset="1" stop-color="#f2f1e7"/></linearGradient><g id="star"><path d="M0 -1 Q.32 -.32 1 0 Q.32 .32 0 1 Q-.32 .32 -1 0 Q-.32 -.32 0 -1" fill="#fff"/><path d="M0 -1Q-.32 -.32 -1 0H0Z" fill="#bdbdbb"/><path d="M-1 0Q-.32 .32 0 1V0Z" fill="#a19e9e"/><path d="M1 0Q.32 .32 0 1V0Z" fill="#d7d7d6"/></g><linearGradient id="cap" ><stop offset="0" stop-color="#c0bfb9"/><stop offset="0.5" stop-color="#c0bfb9"/><stop offset="0.5" stop-color="#e8e6df"/><stop offset="1" stop-color="#e8e6df"/></linearGradient><clipPath id="flare"><path d="M512 187Q405 412 188 511Q405 612 512 835Q616 611 836 511Q616 410 512 187Z" fill="white"/></clipPath><linearGradient id="depth" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#441531"/><stop offset="0.5" stop-color="#7f386c"/><stop offset="1" stop-color="#bc699e"/></linearGradient></defs>
+<circle cx="512" cy="512" r="383" fill="url(#outer)"/>
+<path d="M512 88Q390 365 111 511Q392 653 512 935Q634 650 913 511Q635 363 512 88Z" stroke="#918f84" stroke-width="32" fill="none"/>
+<path d="M388 298Q451 215 512 86Q577 217 636 298M388 729Q452 814 512 937Q572 814 636 729" stroke="url(#cap)" stroke-width="32" fill="none"/>
+<path d="M301 284 721 737M721 284 301 737" stroke="white" stroke-width="18" fill="none"/>
+<path d="M249 245l13 -13 13 13 -13 13ZM748 245l13 -13 13 13 -13 13ZM249 776l13 -13 13 13 -13 13ZM748 776l13 -13 13 13 -13 13Z" fill="white"/>
+<path d="M512 187Q405 412 188 511Q405 612 512 835Q616 611 836 511Q616 410 512 187Z" fill="#af2739"/>
+<g clip-path="url(#flare)"><path d="M512 511V150H900V511Z" fill="#e3766b"/>
+<path d="M512 511 604 272 786 431Z" fill="#efc0ab"/>
+<path d="M512 511 419 272 238 431Z" fill="#b9324a"/>
+<path d="M155 511H512V867H155Z" fill="#9b203f"/>
+<path d="M512 511 411 781 257 601Z" fill="#87183c"/>
+<path d="M512 511H877V899H512Z" fill="#b94268"/>
+<path d="M512 511 627 730 792 599Z" fill="#a63669"/>
+</g><path d="M512 272Q436 449 317 511Q436 577 512 749Q588 577 707 511Q589 449 512 272Z" fill="url(#depth)"/>
+<use href="#star" transform="translate(512 511) scale(119 145)"/>
+<use href="#star" transform="translate(115 511) scale(51 62)"/>
+<use href="#star" transform="translate(909 511) scale(51 62)"/>
+</svg>
