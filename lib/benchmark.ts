@@ -65,12 +65,19 @@ export const definitions: Record<(typeof courses)[number][0], Definition> = {
 export function rating(score: number, targets: Targets) {
   const nextIndex = targets.findIndex((t) => score < t);
   if (nextIndex === -1)
-    return { index: tiers.length - 1, energy: 1000, next: undefined, gap: 0 };
+    return {
+      index: tiers.length - 1,
+      energy: 1000,
+      progress: 1,
+      next: undefined,
+      gap: 0,
+    };
   const next = targets[nextIndex];
   const prev = targets[nextIndex - 1] ?? 0;
   const progress = Math.max(0, (score - prev) / (next - prev));
   return {
     index: nextIndex - 1,
+    progress,
     energy: 100 * nextIndex + Math.min(99.999999, progress * 100),
     next,
     gap: next - score,

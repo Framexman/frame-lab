@@ -73,7 +73,27 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     await screen.findByText("Complete Aim V2");
     await screen.findByText("251.5 points to Bronze");
     assert.equal(screen.queryByText("Performance trend"), null);
-    fireEvent.click(screen.getByRole("button", { name: "Targets" }));
+    assert.equal(
+      screen
+        .getByRole("button", { name: "Targets" })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    const meters = screen.getAllByRole("progressbar", {
+      name: "VT Raw Control Novice S5 to Bronze",
+    });
+    assert.equal(meters.length, 2);
+    for (const meter of meters) {
+      assert.equal(meter.textContent, "40%");
+      assert.match(meter.getAttribute("aria-valuetext"), /251.5 points left/);
+      assert.ok(
+        Math.abs(
+          parseFloat(meter.parentElement.style.getPropertyValue("--progress")) -
+            40.8235,
+        ) < 0.01,
+      );
+    }
+    assert.equal(document.querySelectorAll(".rankTable .inProgress").length, 1);
     assert.ok(screen.getAllByText("2,125").length > 1);
     const icons = [
       "iron",
@@ -95,6 +115,8 @@ test("Folder input saves a historical run, refreshes both views, persists and de
         icons,
       );
     }
+    fireEvent.click(screen.getByRole("button", { name: "Scores" }));
+    assert.ok(screen.getByText("Next target"));
     fireEvent.click(screen.getByRole("button", { name: "Trends" }));
     assert.ok(screen.getByText("Latest"));
     fireEvent.click(screen.getByRole("button", { name: /Clicking/ }));

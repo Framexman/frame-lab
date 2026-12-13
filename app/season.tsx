@@ -34,6 +34,40 @@ const fmt = (n: number) =>
 const gap = (n: number) => (n > 0 && n < 0.01 ? "<0.01" : fmt(n));
 const signed = (n: number) =>
   Number.isFinite(n) ? (n > 0 ? "+" : "") + fmt(n) + "%" : "—";
+function targetState(course: Course, i: number) {
+  const { level } = course;
+  if (!level || i > level.index + 1) return { style: tint(i) };
+  if (i <= level.index) return { style: tint(i), className: "earned" };
+  const percent = Math.floor(level.progress * 100);
+  const title =
+    course.name +
+    " · " +
+    percent +
+    "% to " +
+    tiers[i] +
+    " · " +
+    gap(level.gap) +
+    " points left";
+  return {
+    style: {
+      ...tint(i),
+      "--progress": level.progress * 100 + "%",
+    } as CSSProperties,
+    className: "inProgress",
+    title,
+    label: (
+      <span
+        className="targetPercent"
+        role="progressbar"
+        aria-label={course.name + " to " + tiers[i]}
+        aria-valuenow={percent}
+        aria-valuetext={title}
+      >
+        {percent}%
+      </span>
+    ),
+  };
+}
 function Emblem({ index }: { index: number }) {
   const name = tiers[index];
   if (!name)
@@ -173,7 +207,7 @@ export default function Season({
   report: Report;
   select: (name: string) => void;
 }) {
-  const [mode, setMode] = useState("Scores");
+  const [mode, setMode] = useState("Targets");
   const [picked, setPicked] = useState<string>("");
   const chosen =
     r.rows.find((c) => c.name === picked) ??
@@ -265,7 +299,7 @@ export default function Season({
         <div className="row">
           <h2>{group === "All" ? "Scoresheet" : group}</h2>
           <div className="rankTabs">
-            {["Scores", "Targets", "Trends"].map((v) => (
+            {["Targets", "Scores", "Trends"].map((v) => (
               <button
                 type="button"
                 key={v}
@@ -280,7 +314,7 @@ export default function Season({
         <div className="row sheetNote">
           <small>
             {mode === "Targets"
-              ? "Scores needed for each rank · Highlighted cells reached"
+              ? "Shaded targets are reached. The next cell fills from your current rank to the next."
               : mode === "Trends"
                 ? "Recent averages use up to 5 runs. Change compares two sets of 5."
                 : "Select a scenario to see all targets and recent performance."}
@@ -364,20 +398,18 @@ export default function Season({
                         <b>{fmt(c.best ?? NaN)}</b>
                       </td>
                       {mode === "Targets" ? (
-                        c.targets.map((target, i) => (
-                          <td
-                            key={target}
-                            style={tint(i)}
-                            className={
-                              c.level && i <= c.level.index ? "earned" : ""
-                            }
-                          >
-                            {fmt(target)}
-                            {c.level && i === c.level.index && (
-                              <Check aria-label="Current tier" size={12} />
-                            )}
-                          </td>
-                        ))
+                        c.targets.map((target, i) => {
+                          const { label, ...props } = targetState(c, i);
+                          return (
+                            <td key={target} {...props}>
+                              <span>{fmt(target)}</span>
+                              {c.level && i === c.level.index && (
+                                <Check aria-label="Current tier" size={12} />
+                              )}
+                              {label}
+                            </td>
+                          );
+                        })
                       ) : mode === "Trends" ? (
                         <>
                           <td>{c.scores.length}</td>
@@ -480,22 +512,20 @@ export default function Season({
             : "First target · " + fmt(chosen.targets[0]) + " for Iron"}
         </p>
         <div className="targetTiles">
-          {tiers.map((t, i) => (
-            <div
-              key={t}
-              style={tint(i)}
-              className={
-                chosen.level && i <= chosen.level.index ? "earned" : ""
-              }
-            >
-              <Emblem index={i} />
-              <small>{t}</small>
-              <b>{fmt(chosen.targets[i])}</b>
-              {chosen.level && i <= chosen.level.index && (
-                <Check size={12} aria-label="Reached" />
-              )}
-            </div>
-          ))}
+          {tiers.map((t, i) => {
+            const { label, ...props } = targetState(chosen, i);
+            return (
+              <div key={t} {...props}>
+                <Emblem index={i} />
+                <small>{t}</small>
+                <b>{fmt(chosen.targets[i])}</b>
+                {chosen.level && i <= chosen.level.index && (
+                  <Check size={12} aria-label="Reached" />
+                )}
+                {label}
+              </div>
+            );
+          })}
         </div>
         <small>
           {chosen.novice

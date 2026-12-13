@@ -71,3 +71,13 @@ test("Insights use ordered nonoverlapping windows and relative target gaps", () 
   assert.equal(r.improving.length, 1);
   assert.equal(r.rows[4].level?.gap, 4);
 });
+
+test("Target fill measures only the gap to the next rank", () => {
+  const t = definitions["VT Raw Control Novice S5"].targets;
+  assert.equal(rating(t[0] / 2, t).progress, 0.5);
+  assert.equal(rating((t[0] + t[1]) / 2, t).progress, 0.5);
+  assert.equal(rating(t[1], t).progress, 0);
+  assert.equal(rating(t[1], t).next, t[2]);
+  assert.equal(rating(t[9], t).next, undefined);
+  assert.equal(rating(-5, t).progress, 0);
+});
