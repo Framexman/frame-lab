@@ -2,7 +2,7 @@
 
 **[Open FRAME LAB](https://frame-lab-framexman.framexman887291.chatgpt.site)**
 
-A private journal for mouse-control scores. Start in the sample dashboard, then select **Start my workspace** to keep your own data in this browser. Samples disappear on refresh. Browser data does not travel between devices or origins. Export before clearing site storage or moving hosts.
+A private journal for mouse-control scores. The public dashboard opens your browser-local workspace. Your nine-course Season 1 routine takes 30 minutes and shows personal bests as you import scores. Browser data does not travel between devices or origins. Export before clearing site storage or moving hosts.
 
 ## Architecture and setup
 Next.js App Router exports a static shell. React renders the interactive dashboard with Tailwind, Lucide and Recharts. Hash navigation works without rewrites. Install Node 24, run `npm ci` and `npm run dev`, then open http://localhost:3000. Run `npm run build` to export out/. No credentials are required for local storage.
@@ -13,7 +13,7 @@ Create separate Supabase projects for development, previews and production. Appl
 With these variables the UI requires an emailed link for private records. A fresh link restores access without a password. The static shell and synthetic demo remain public. PostgreSQL authenticates writes through Supabase, checks ownership via auth.uid() on every table and enforces unique user/fingerprint pairs. Security-invoker functions batch inserts and clear application data. Settings exports JSON, controls future extra event totals and deletes application rows after confirmation. The login remains.
 
 ## Complete Aim V2 · Season 1
-Select **Stats folder → Connect Stats folder** in desktop Chrome or Edge. Choose FPSAimTrainer/FPSAimTrainer/stats/. This grants read-only access. Every valid scenario becomes a course. All dashboard views share the same folder watcher. It checks every 15 seconds when the browser allows it. Closing the browser stops checks. Open Import to reconnect, rescan manually or disconnect. Other browsers can upload files or a folder again.
+Open **Stats folder**. Select **Upload Stats folder** for a single scan or drop the folder into the import area. For ongoing updates, select **Connect Stats folder** in desktop Chrome or Edge. Choose FPSAimTrainer/FPSAimTrainer/stats/. This grants read-only access. Other scenarios remain in History and Analytics without changing the nine-course routine. All dashboard views share the same folder watcher. It checks every 15 seconds when the browser allows it. Closing the browser stops checks. Open Import to reconnect, rescan manually or disconnect. Other browsers can upload files or a folder again.
 
 The personal ladder uses your earliest positive score per course. Each 5% gain in personal best advances one tier from Iron through Bronze, Silver, Gold, Platinum, Diamond, Ascendant, Immortal and Radiant to Frame (+45%). These custom milestones are independent of official ranks. Earlier imports can move the starting score.
 

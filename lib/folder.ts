@@ -16,3 +16,32 @@ export async function scan(handle: any, files: File[] = []) {
   }
   return files;
 }
+
+// Capture entries before the drop event releases its data store.
+export async function droppedFiles(data: DataTransfer) {
+  const entries = Array.from(data.items || [], (item) =>
+    item.webkitGetAsEntry?.(),
+  ).filter((e): e is FileSystemEntry => !!e);
+  if (!entries.length) return Array.from(data.files);
+  const files: File[] = [];
+  async function walk(entry: FileSystemEntry) {
+    if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      for (;;) {
+        const page = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+          reader.readEntries(resolve, reject),
+        );
+        if (!page.length) break;
+        for (const child of page) await walk(child);
+      }
+    } else if (/\.(csv|perf)$/i.test(entry.name)) {
+      files.push(
+        await new Promise<File>((resolve, reject) =>
+          (entry as FileSystemFileEntry).file(resolve, reject),
+        ),
+      );
+    }
+  }
+  for (const entry of entries) await walk(entry);
+  return files;
+}

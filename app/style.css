@@ -591,3 +591,6 @@ progress {
 .season strong{font-size:21px;letter-spacing:-.5px;margin:0}
 .season span{color:#c2b1f1;font-size:13px}
 .season a{color:white;gap:8px;padding:11px 16px;border-radius:9px}
+.routine span,.routine small{color:#b49bff}.routine small{margin-right:9px}.routine tr:hover{cursor:default}.routine td:last-child{color:#c4b7ff}
+.folderActions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.folderActions button{min-height:44px}.folderActions input[hidden]{display:none}

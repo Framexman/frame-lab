@@ -6,11 +6,7 @@ test("local dashboard, CSV fallback, duplicate, search, export and deletion", as
     Reflect.deleteProperty(window, "showDirectoryPicker");
   });
   await page.goto(process.env.TEST_LOCAL_URL || "http://localhost:3000");
-  await expect(page.getByText("Performance trend")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Start my workspace", exact: true })
-    .first()
-    .click();
+  await expect(page.getByText("Season 1 routine")).toBeVisible()
   await page.getByRole("link", { name: "Import", exact: true }).click();
   await expect(page.getByText("Connect Stats folder")).toHaveCount(0);
   const upload = () =>

@@ -4,6 +4,7 @@ import { csv } from "../lib/kovaaks/csv-parser";
 import { perf } from "../lib/kovaaks/perf-parser";
 import { Run, Row, unique, fingerprint } from "../lib/data";
 import {
+  droppedFiles,
   forget,
   saved,
   connect,
@@ -25,6 +26,7 @@ export default function Importer({
     [info, I] = useState<any>(),
     [status, S] = useState(""),
     [busy, B] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const lock = useRef(false),
     seen = useRef(new WeakMap<FileSystemDirectoryHandle, Set<string>>());
   const latest = useRef(commit);
@@ -33,6 +35,12 @@ export default function Importer({
   }, [commit]);
   async function preview(files: File[], autoScan = false) {
     if (lock.current) return false;
+    if (!files.length) {
+      S(
+        "No readable files found. Try Upload Stats folder or select individual CSV files.",
+      );
+      return false;
+    }
     lock.current = true;
     B(true);
     I(null);
@@ -120,7 +128,10 @@ export default function Importer({
       seen.current.set(h, cache);
     } else if (!files.length && !auto) S("No supported files found.");
   }
-  const failed = () => S("Cannot read folder. Reconnect or upload files.");
+  const failed = () =>
+    S(
+      "Live connection unavailable. Use Upload Stats folder for a one-time import, or open this site directly in desktop Chrome or Edge.",
+    );
   const restore = useEffectEvent((user: string) => {
     if (supportsDirectoryPicker())
       saved(user)
@@ -149,7 +160,7 @@ export default function Importer({
   }, []);
   return (
     <article>
-      <h2>Import runs</h2>
+      <h2>Import your Stats folder</h2>
       {handle && (
         <button
           type="button"
@@ -166,34 +177,63 @@ export default function Importer({
         Select FPSAimTrainer/FPSAimTrainer/stats/ to track new Stats.csv files.
         Use the same timezone as your game. For best results use one source per
         run. Files are parsed in this browser. Valid runs are saved immediately.
-        Connected folders are checked every 15 seconds while FRAME LAB is open.
-        Background tabs may pause.
+        Upload reads the folder once. Connect keeps it in sync. Connected
+        folders are checked every 15 seconds while FRAME LAB is open. Background
+        tabs may pause.
       </p>
-      {supportsDirectoryPicker() && (
-        <div className="buttons">
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={() =>
-              connect(id)
-                .then((h) => folder(h))
-                .catch(failed)
-            }
-          >
-            <FolderOpen />
-            Connect Stats folder
-          </button>
-          {handle && (
+      <div className="folderActions">
+        {"webkitdirectory" in document.createElement("input") && (
+          <>
+            <input
+              ref={(node) => {
+                picker.current = node;
+                if (node) node.webkitdirectory = true;
+              }}
+              aria-label="Choose Stats directory"
+              type="file"
+              hidden
+              multiple
+              onChange={(e) => {
+                void preview(Array.from(e.currentTarget.files || []));
+                e.currentTarget.value = "";
+              }}
+            />
             <button
               type="button"
-              onClick={() => folder(handle, true).catch(failed)}
+              className="primary"
+              disabled={busy}
+              onClick={() => picker.current?.click()}
             >
-              {status === "Reconnect to Sync" ? status : "Sync now"}
+              <UploadCloud />
+              Upload Stats folder
             </button>
-          )}
-        </div>
-      )}
+          </>
+        )}
+        {supportsDirectoryPicker() && (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                connect(id)
+                  .then((h) => folder(h))
+                  .catch(failed)
+              }
+            >
+              <FolderOpen />
+              Connect Stats folder
+            </button>
+            {handle && (
+              <button
+                type="button"
+                onClick={() => folder(handle, true).catch(failed)}
+              >
+                {status === "Reconnect to Sync" ? status : "Sync now"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
       {!supportsDirectoryPicker() && (
         <p>
           Live folder sync requires desktop Chrome or Edge. Upload your Stats
@@ -205,11 +245,15 @@ export default function Importer({
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          preview(Array.from(e.dataTransfer.files));
+          void droppedFiles(e.dataTransfer)
+            .then((files) => preview(files))
+            .catch(() =>
+              S("Could not read the drop. Use Upload Stats folder."),
+            );
         }}
       >
         <UploadCloud />
-        <h2>Drop .perf or .csv files here</h2>
+        <h2>Drop your Stats folder or files here</h2>
         <p>10 MB per file</p>
         <label>
           Select files
@@ -224,20 +268,6 @@ export default function Importer({
             }}
           />
         </label>
-        {"webkitdirectory" in document.createElement("input") && (
-          <label>
-            Upload Stats folder (one-time)
-            <input
-              type="file"
-              multiple
-              {...{ webkitdirectory: "" }}
-              onChange={(e) => {
-                void preview(Array.from(e.target.files || []));
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
       </fieldset>
       <p role="status">
         {handle && <b>{handle.name} · </b>}

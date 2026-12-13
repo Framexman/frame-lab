@@ -4,7 +4,11 @@ export function csv(input: string, filename = ""): Result {
   const result: Result = { success: false, data: [], warnings: [], errors: [] };
   const { data, errors } = Papa.parse<string[]>(input, {
     skipEmptyLines: "greedy",
-    delimiter: ",",
+    delimiter: input
+      .split(/\r?\n/)
+      .some((line) => /^\s*Score:?\s*;/i.test(line))
+      ? ";"
+      : ",",
   });
   const keys = [
     "scenario",
@@ -29,13 +33,20 @@ export function csv(input: string, filename = ""): Result {
         !(/(Z|[+-]\d\d:\d\d)$/i.test(time) || /^\d{13}$/.test(time))
       )
         throw Error();
+      const accuracy = o.accuracy
+        ? Number(o.accuracy.replace("%", "").replace(",", "."))
+        : undefined;
+      const validAccuracy =
+        accuracy !== undefined && accuracy >= 0 && accuracy <= 100;
+      if (accuracy !== undefined && !validAccuracy)
+        result.warnings.push("Skipped invalid accuracy");
       const row = schema.parse({
         scenario: o.scenario || o["scenario name"],
         started_at: new Date(
           /^\d{13}$/.test(time) ? Number(time) : time,
         ).toISOString(),
-        score: Number(o.score),
-        accuracy: o.accuracy ? Number(o.accuracy.replace("%", "")) : undefined,
+        score: Number(o.score.replace(",", ".")),
+        accuracy: validAccuracy ? accuracy : undefined,
         source: "CSV",
         scenario_hash: o.scenario_hash || undefined,
         ...Object.fromEntries(
@@ -64,7 +75,10 @@ export function csv(input: string, filename = ""): Result {
         result.warnings.push("Unknown columns ignored");
       return;
     }
-    if (keys.includes(labels[0]) && cells[0].endsWith(":")) {
+    if (
+      keys.includes(labels[0]) &&
+      (cells[0].endsWith(":") || (!header.length && cells.length === 2))
+    ) {
       summary[labels[0]] = cells[1];
       return;
     }
@@ -75,7 +89,7 @@ export function csv(input: string, filename = ""): Result {
   });
   if (summary.score) {
     const match = filename.match(
-      /^(.+) - Challenge - (\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}) Stats\.csv$/i,
+      /^(.+) - Challenge - (\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}) Stats(?: \(\d+\))?\.csv$/i,
     );
     if (match) {
       if (!summary.scenario && !summary["scenario name"])

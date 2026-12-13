@@ -30,6 +30,8 @@ import { schema, Row, Run, fingerprint } from "../lib/data";
 import { mean, sd, delta } from "../lib/stats";
 import { forget } from "../lib/folder";
 import { Charts, Consistency, fmt, pct, day } from "./chart";
+import Season from "./season";
+import { courses, minutes } from "../lib/season";
 import Ranks from "./ranks";
 import Importer from "./import";
 const nav = [
@@ -149,7 +151,7 @@ export default function Dashboard() {
       if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT"].includes(event))
         void initialize(session?.user.id || "");
     });
-    if (!db) void initialize(localStorage.getItem("mode") || "demo");
+    if (!db) void initialize(localStorage.getItem("mode") || "local");
     return () => {
       window.removeEventListener("hashchange", route);
       sub?.data.subscription.unsubscribe();
@@ -531,7 +533,7 @@ export default function Dashboard() {
             <div>
               <strong>Complete Aim V2</strong>
               <span>
-                Season 1 · {names.length} {sample ? "sample " : ""}courses
+                Season 1 · {courses.length} courses · {minutes} min
               </span>
             </div>
             {page !== "Import" && (
@@ -561,6 +563,9 @@ export default function Dashboard() {
           </div>
         )}
         {!modal && banner}
+        {["Overview", "Benchmarks"].includes(page) && (
+          <Season runs={sample ? [] : runs} />
+        )}
         {db && runs.length >= 5000 && (
           <p>
             Dashboard limited to the latest 5,000 runs. Export includes all
