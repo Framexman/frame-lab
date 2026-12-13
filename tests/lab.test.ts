@@ -98,3 +98,48 @@ test("PostgreSQL migration, owner isolation, uniqueness and deletion", async () 
   assert.equal(await count(), 0);
   await pg.close();
 });
+import { rank, tiers } from "../lib/rank";
+test("Season 1 thresholds, PB retention and cap", () => {
+  assert.equal(rank([0]), null);
+  for (let i = 0; i < tiers.length; i++)
+    assert.equal(rank([100, 100 + i * 5, 80])?.index, i);
+  assert.equal(rank([100, 300])?.next, undefined);
+});
+test("KovaaK Stats filename, summary, date validation", () => {
+  const input =
+    "Kill #,Time,Weapon\n1,1,Test\n\nScore:,123.50,\nScenario:,Grid,";
+  const row = csv(input, "Grid - Challenge - 2026.08.01-13.31.56 Stats.csv");
+  assert.equal(row.data[0].score, 123.5);
+  assert.equal(row.data[0].scenario, "Grid");
+  assert.equal(
+    row.data[0].started_at,
+    new Date(2026, 7, 1, 13, 31, 56).toISOString(),
+  );
+  assert.equal(
+    csv(input, "Grid - Challenge - 2026.02.30-13.31.56 Stats.csv").success,
+    false,
+  );
+});
+
+import { scan } from "../lib/folder";
+test("Stats directory detects a new course on rescan and skips unrelated files", async () => {
+  const entries = ["Grid", "Orbit"].map((name) => ({
+    kind: "file",
+    name: name + ".csv",
+    getFile: async () => new File(["Score:,300"], name + ".csv"),
+  }));
+  const current = [
+    entries[0],
+    {
+      kind: "file",
+      name: "private.txt",
+      getFile: async () => {
+        throw Error("Unrelated file read");
+      },
+    },
+  ];
+  const handle = { values: () => current.values() };
+  assert.equal((await scan(handle)).length, 1);
+  current.push(entries[1]);
+  assert.equal((await scan(handle)).length, 2);
+});

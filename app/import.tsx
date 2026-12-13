@@ -1,9 +1,15 @@
-import { useEffectEvent, useEffect, useState } from "react";
+import { useRef, useEffectEvent, useEffect, useState } from "react";
 import { UploadCloud, FolderOpen } from "lucide-react";
 import { csv } from "../lib/kovaaks/csv-parser";
 import { perf } from "../lib/kovaaks/perf-parser";
 import { Run, Row, unique, fingerprint } from "../lib/data";
-import { saved, connect, scan, supportsDirectoryPicker } from "../lib/folder";
+import {
+  forget,
+  saved,
+  connect,
+  scan,
+  supportsDirectoryPicker,
+} from "../lib/folder";
 export default function Importer({
   id,
   runs,
@@ -19,7 +25,15 @@ export default function Importer({
     [info, I] = useState<any>(),
     [status, S] = useState(""),
     [busy, B] = useState(false);
-  async function preview(files: File[]) {
+  const lock = useRef(false),
+    seen = useRef(new WeakMap<FileSystemDirectoryHandle, Set<string>>());
+  const latest = useRef(commit);
+  useEffect(() => {
+    latest.current = commit;
+  }, [commit]);
+  async function preview(files: File[], autoScan = false) {
+    if (lock.current) return false;
+    lock.current = true;
     B(true);
     I(null);
     S("Reading files…");
@@ -39,7 +53,7 @@ export default function Importer({
         if (f.size > 10 * 1024 ** 2 || f.type === "text/html") throw Error();
         const r = /\.perf$/i.test(f.name)
           ? perf(new Uint8Array(await f.arrayBuffer()))
-          : csv(await f.text());
+          : csv(await f.text(), f.name);
         warnings.push(...r.warnings);
         errors.push(...r.errors.map((e) => f.name + " · " + e));
         for (const item of r.data) {
@@ -55,7 +69,7 @@ export default function Importer({
       }
     }
     const fresh = unique(rows, runs);
-    I({
+    const info = {
       fresh,
       files: files.length,
       valid: rows.length,
@@ -63,11 +77,33 @@ export default function Importer({
       unsupported,
       errors,
       warnings: [...new Set(warnings)],
-    });
-    S("");
-    B(false);
+    };
+    I(info);
+    try {
+      if (rows.length && (!autoScan || fresh.length)) {
+        await latest.current(fresh, {
+          id: crypto.randomUUID(),
+          date: new Date().toISOString(),
+          files: info.files,
+          duplicates: info.duplicates,
+          failed: info.errors.length,
+          warnings: info.warnings,
+          source:
+            [...new Set(info.fresh.map((r: Run) => r.source))].join(", ") ||
+            "Rescan",
+        });
+      }
+      S(errors.length ? "Some entries could not be read." : "Scan complete");
+      return true;
+    } catch {
+      S("Import interrupted. Rescan to retry.");
+      return false;
+    } finally {
+      lock.current = false;
+      B(false);
+    }
   }
-  async function folder(h: any, gesture = false) {
+  async function folder(h: any, gesture = false, auto = false) {
     H(h);
     if (
       (await h.queryPermission({ mode: "read" })) !== "granted" &&
@@ -76,7 +112,13 @@ export default function Importer({
       S("Reconnect to Sync");
       return;
     }
-    await preview(await scan(h));
+    const cache = seen.current.get(h) || new Set<string>();
+    const key = (f: File) => JSON.stringify([f.name, f.size, f.lastModified]);
+    const files = (await scan(h)).filter((f) => !auto || !cache.has(key(f)));
+    if (files.length && (await preview(files, auto))) {
+      for (const f of files) cache.add(key(f));
+      seen.current.set(h, cache);
+    } else if (!files.length && !auto) S("No supported files found.");
   }
   const failed = () => S("Cannot read folder. Reconnect or upload files.");
   const restore = useEffectEvent((user: string) => {
@@ -88,17 +130,51 @@ export default function Importer({
   useEffect(() => {
     restore(id);
   }, [id]);
+  const poll = useEffectEvent(async () => {
+    if (!handle || lock.current || document.querySelector("dialog[open]"))
+      return;
+    const h = await saved(id);
+    if (!h) {
+      H(undefined);
+      return;
+    }
+    await folder(handle, false, true);
+  });
+  useEffect(() => {
+    const timer = setInterval(
+      () => poll().catch(() => S("Folder unavailable. Reconnect to sync.")),
+      15000,
+    );
+    return () => clearInterval(timer);
+  }, []);
   return (
     <article>
       <h2>Import runs</h2>
+      {handle && (
+        <button
+          type="button"
+          onClick={async () => {
+            await forget(id);
+            H(undefined);
+            S("Folder disconnected");
+          }}
+        >
+          Disconnect folder
+        </button>
+      )}
       <p>
-        Choose the performances folder for .perf files, or import CSV exports.
-        Files are parsed in this browser. Only normalized results are saved.
+        Select FPSAimTrainer/FPSAimTrainer/stats/ to track new Stats.csv files.
+        Use the same timezone as your game. For best results use one source per
+        run. Files are parsed in this browser. Valid runs are saved immediately.
+        Connected folders are checked every 15 seconds while FRAME LAB is open.
+        Background tabs may pause.
       </p>
       {supportsDirectoryPicker() && (
         <div className="buttons">
           <button
             type="button"
+            className="primary"
+            disabled={busy}
             onClick={() =>
               connect(id)
                 .then((h) => folder(h))
@@ -106,7 +182,7 @@ export default function Importer({
             }
           >
             <FolderOpen />
-            Connect KovaaK’s Folder
+            Connect Stats folder
           </button>
           {handle && (
             <button
@@ -117,6 +193,12 @@ export default function Importer({
             </button>
           )}
         </div>
+      )}
+      {!supportsDirectoryPicker() && (
+        <p>
+          Live folder sync requires desktop Chrome or Edge. Upload your Stats
+          folder or CSV files again to refresh on this browser.
+        </p>
       )}
       <fieldset
         className="drop"
@@ -144,59 +226,37 @@ export default function Importer({
         </label>
         {"webkitdirectory" in document.createElement("input") && (
           <label>
-            Upload folder
+            Upload Stats folder (one-time)
             <input
               type="file"
               multiple
               {...{ webkitdirectory: "" }}
-              onChange={(e) => preview(Array.from(e.target.files || []))}
+              onChange={(e) => {
+                void preview(Array.from(e.target.files || []));
+                e.target.value = "";
+              }}
             />
           </label>
         )}
       </fieldset>
-      <p role="status">{status}</p>
+      <p role="status">
+        {handle && <b>{handle.name} · </b>}
+        {status}
+      </p>
       {info && (
         <>
-          <h2>Import preview</h2>
+          <h2>Scan results</h2>
           <p>
             {info.files} files · {info.valid} valid runs · {info.duplicates}{" "}
             duplicates · {info.unsupported} unsupported · {info.errors.length}{" "}
-            errors · {info.fresh.length} to insert
+            errors · {info.fresh.length} new runs
           </p>
           {Array.from(new Set<string>(info.warnings.concat(info.errors)))
             .slice(0, 10)
             .map((m) => (
               <p key={m}>{m}</p>
             ))}
-          <button
-            type="button"
-            className="primary"
-            disabled={busy || !info.valid}
-            onClick={async () => {
-              B(true);
-              try {
-                await commit(info.fresh, {
-                  id: crypto.randomUUID(),
-                  date: new Date().toISOString(),
-                  files: info.files,
-                  duplicates: info.duplicates,
-                  failed: info.errors.length,
-                  warnings: info.warnings,
-                  source:
-                    [...new Set(info.fresh.map((r: Run) => r.source))].join(
-                      ", ",
-                    ) || "Rescan",
-                });
-                I(null);
-              } catch {
-                S("Import interrupted. Rescan to retry.");
-              } finally {
-                B(false);
-              }
-            }}
-          >
-            Import New Runs
-          </button>
+          <a href="#benchmarks">View updated ranks →</a>
         </>
       )}
       <p>

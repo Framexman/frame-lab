@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { schema, type Result } from "../data";
-export function csv(input: string): Result {
+export function csv(input: string, filename = ""): Result {
   const result: Result = { success: false, data: [], warnings: [], errors: [] };
   const { data, errors } = Papa.parse<string[]>(input, {
     skipEmptyLines: "greedy",
@@ -73,7 +73,36 @@ export function csv(input: string): Result {
     else if (!result.warnings.includes("Unknown sections skipped"))
       result.warnings.push("Unknown sections skipped");
   });
-  if (summary.score) add(summary, data.length);
+  if (summary.score) {
+    const match = filename.match(
+      /^(.+) - Challenge - (\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}) Stats\.csv$/i,
+    );
+    if (match) {
+      if (!summary.scenario && !summary["scenario name"])
+        summary.scenario = match[1];
+      if (!summary.started_at && !summary.challenge_start_utc) {
+        const stamp = match.slice(2).map(Number);
+        const [y, m, d, h, min, sec] = stamp;
+        const local = new Date(y, m - 1, d, h, min, sec);
+        if (
+          [
+            local.getFullYear(),
+            local.getMonth() + 1,
+            local.getDate(),
+            local.getHours(),
+            local.getMinutes(),
+            local.getSeconds(),
+          ].every((n, i) => n === stamp[i])
+        ) {
+          summary.started_at = local.toISOString();
+          result.warnings.push(
+            "Using the Stats filename time in this device’s timezone. It may be the completion time.",
+          );
+        }
+      }
+    }
+    add(summary, data.length);
+  }
   result.errors.push(...errors.map((x) => x.message));
   if (!result.data.length)
     result.errors.push(

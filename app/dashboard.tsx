@@ -30,6 +30,7 @@ import { schema, Row, Run, fingerprint } from "../lib/data";
 import { mean, sd, delta } from "../lib/stats";
 import { forget } from "../lib/folder";
 import { Charts, Consistency, fmt, pct, day } from "./chart";
+import Ranks from "./ranks";
 import Importer from "./import";
 const nav = [
   "Overview",
@@ -525,6 +526,29 @@ export default function Dashboard() {
             {page !== "Settings" && action}
           </div>
         </header>
+        {["Overview", "Benchmarks", "Import"].includes(page) && (
+          <div className="season">
+            <div>
+              <strong>Complete Aim V2</strong>
+              <span>
+                Season 1 · {names.length} {sample ? "sample " : ""}courses
+              </span>
+            </div>
+            {page !== "Import" && (
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  location.hash = "import";
+                  if (sample) void start();
+                }}
+              >
+                <Upload />
+                Stats folder
+              </button>
+            )}
+          </div>
+        )}
         {sample && (
           <div className="sample">
             <span>
@@ -548,7 +572,7 @@ export default function Dashboard() {
             <article>
               <h2>No runs yet</h2>
               <p>
-                Log your first score or{" "}
+                New courses appear automatically when you{" "}
                 <a href="#import">import KovaaK’s files</a>.
               </p>
             </article>
@@ -649,6 +673,12 @@ export default function Dashboard() {
               </p>
             </article>
           </>
+        )}
+        {scenario && ["Overview", "Benchmarks"].includes(page) && (
+          <Ranks
+            compact={page === "Overview"}
+            runs={page === "Overview" ? all : runs}
+          />
         )}
         {page === "Benchmarks" && scenario && (
           <article>
@@ -780,15 +810,25 @@ export default function Dashboard() {
             ))}
           </>
         )}
-        {page === "Import" && (
-          <>
+        {sample && page === "Import" && (
+          <article>
+            <h2>Keep your imported scores</h2>
+            <p>Switch out of the sample dashboard to save your runs.</p>
+            <button type="button" className="primary" onClick={start}>
+              Start importing
+            </button>
+          </article>
+        )}
+        {!sample && (
+          <div hidden={page !== "Import"}>
             <Importer
+              key={id}
               id={id}
               raw={raw}
               runs={runs}
               commit={async (rows, job) => {
                 const t = performance.now(),
-                  { next, n } = await write(id, st, "runs", rows);
+                  { next, n } = await write(id, await read(id), "runs", rows);
                 const result = {
                   ...job,
                   inserted: n,
@@ -810,6 +850,11 @@ export default function Dashboard() {
                 );
               }}
             />
+          </div>
+        )}
+        {page === "Import" && !sample && (
+          <>
+            {" "}
             <article>
               <h2>Import history</h2>
               {!st.imports.length && <p>No imports yet.</p>}

@@ -12,13 +12,18 @@ Create separate Supabase projects for development, previews and production. Appl
 
 With these variables the UI requires an emailed link for private records. A fresh link restores access without a password. The static shell and synthetic demo remain public. PostgreSQL authenticates writes through Supabase, checks ownership via auth.uid() on every table and enforces unique user/fingerprint pairs. Security-invoker functions batch inserts and clear application data. Settings exports JSON, controls future extra event totals and deletes application rows after confirmation. The login remains.
 
-## Workflow
-Log runs manually or open Import. Prefer .perf files from FPSAimTrainer/FPSAimTrainer/performances/. Use the stats/ folder for supported CSV files. Example:
+## Complete Aim V2 · Season 1
+Select **Stats folder → Connect Stats folder** in desktop Chrome or Edge. Choose FPSAimTrainer/FPSAimTrainer/stats/. This grants read-only access. Every valid scenario becomes a course. All dashboard views share the same folder watcher. It checks every 15 seconds when the browser allows it. Closing the browser stops checks. Open Import to reconnect, rescan manually or disconnect. Other browsers can upload files or a folder again.
+
+The personal ladder uses your earliest positive score per course. Each 5% gain in personal best advances one tier from Iron through Bronze, Silver, Gold, Platinum, Diamond, Ascendant, Immortal and Radiant to Frame (+45%). These custom milestones are independent of official ranks. Earlier imports can move the starting score.
+
+## File formats
+Log runs manually or open Import. For an alternative source, select .perf files from FPSAimTrainer/FPSAimTrainer/performances/. Use the stats/ folder for supported CSV files. Example:
 
     scenario,started_at,score,accuracy
     Grid,2026-06-01T14:00:00Z,420,88.2
 
-Files up to 10 MiB are parsed locally. Read-only folder handles live in IndexedDB. Reopen Import to scan or reconnect. Review counts and select Import New Runs. SHA-256 hashes use scenario hash or name, normalized UTC start, score, duration and shot counts. No complete files are sent. See [assumptions](docs/assumptions.md).
+Files up to 10 MiB are parsed locally. Read-only folder handles live in IndexedDB. Reopen Import to scan or reconnect. Imports save valid runs immediately and report duplicates and errors. Avoid mixing both sources for the same run. SHA-256 hashes use scenario hash or name, normalized UTC start, score, duration and shot counts. No complete files are sent. See [assumptions](docs/assumptions.md).
 
 Charts group UTC days. Rolling scores use up to five attempts. The chart average uses five active days. SD is population SD. CV divides by absolute mean. Undefined comparisons show a dash. Save a baseline snapshot to freeze it against older imports. Session ratings are self-reported. Sessions link existing runs in the selected interval.
 
