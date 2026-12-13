@@ -1,0 +1,28 @@
+# FRAME LAB
+A private journal for mouse-control scores. Start in the sample dashboard, then select **Start my workspace** to keep your own data in this browser. Samples disappear on refresh. Browser data does not travel between devices or origins. Export before clearing site storage or moving hosts.
+
+## Architecture and setup
+Next.js App Router exports a static shell. React renders the interactive dashboard with Tailwind, Lucide and Recharts. Hash navigation works without rewrites. Install Node 24, run `npm ci` and `npm run dev`, then open http://localhost:3000. Run `npm run build` to export out/. No credentials are required for local storage.
+
+## Private accounts
+Create separate Supabase projects for development, previews and production. Apply supabase/migrations/001_frame.sql once per fresh project with the SQL editor. Enable email magic links, configure SMTP, set the Site URL and allow the exact callback origins. Copy .env.example to .env.local. Set both NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY at build time. Never set a service role key. Missing either value currently selects local mode. KOVAAKS_WEB_API_ENABLED defaults to false.
+
+With these variables the UI requires an emailed link for private records. A fresh link restores access without a password. The static shell and synthetic demo remain public. PostgreSQL authenticates writes through Supabase, checks ownership via auth.uid() on every table and enforces unique user/fingerprint pairs. Security-invoker functions batch inserts and clear application data. Settings exports JSON, controls future extra event totals and deletes application rows after confirmation. The login remains.
+
+## Workflow
+Log runs manually or open Import. Prefer .perf files from FPSAimTrainer/FPSAimTrainer/performances/. Use the stats/ folder for supported CSV files. Example:
+
+    scenario,started_at,score,accuracy
+    Grid,2026-06-01T14:00:00Z,420,88.2
+
+Files up to 10 MiB are parsed locally. Read-only folder handles live in IndexedDB. Reopen Import to scan or reconnect. Review counts and select Import New Runs. SHA-256 hashes use scenario hash or name, normalized UTC start, score, duration and shot counts. No complete files are sent. See [assumptions](docs/assumptions.md).
+
+Charts group UTC days. Rolling scores use up to five attempts. The chart average uses five active days. SD is population SD. CV divides by absolute mean. Undefined comparisons show a dash. Save a baseline snapshot to freeze it against older imports. Session ratings are self-reported. Sessions link existing runs in the selected interval.
+
+## Verification and release
+Run `npm test` (synthetic parser and statistics tests plus actual migration on PGlite with simulated auth roles), `npm run lint`, `npx tsc --noEmit` and `npm run build`. Block release on policy failure. For browser tests install Playwright Chromium and run `npx playwright test` against a disposable local-mode dev server. The optional auth test needs TEST_AUTH_URL, TEST_AUTH_EMAIL and TEST_INBOX_ENDPOINT returning JSON with a fresh url from the isolated test inbox. Never point tests at production.
+
+Import Framexman/frame-lab in Vercel with the Next.js preset, main as production and automatic PR previews. Configure the two public variables separately for each environment. Verify login, insert, duplicate rejection and cross-user denial on a disposable Supabase project before enabling cloud data. Redeploy after changes.
+
+## Remaining limitations
+Hosted Supabase and Vercel require account configuration. Cloud dashboard reads at most the newest 5,000 runs in pages of 500. Statistics and PBs are limited to loaded rows. JSON export queries every page. Local datasets are held in browser memory. Large collections need server aggregates and paged search. No background daemon, leaderboard calls, custom rate limiter or hardened CSP. Review real export samples and run browser and hosted auth tests before production use.

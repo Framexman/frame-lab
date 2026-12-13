@@ -11,7 +11,8 @@
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "dev": "next dev",
-    "build": "next build --webpack"
+    "build": "next build --webpack",
+    "lint": "biome lint app lib tests --diagnostic-level=error"
   },
   "repository": {
     "type": "git",
