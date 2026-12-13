@@ -3,8 +3,9 @@ import { tiers } from "./rank";
 import { delta, mean, cv } from "./stats";
 import type { Run } from "./data";
 
-// Snapshot of https://voltaic.gg/benchmarks/kovaaks_s5 for the four exact
-// Novice matches, Iron through Gold only. All other cells are FRAME LAB goals.
+// Season 1 adjusted cutoffs: 80% of original tracking, 120% of original
+// clicking, unchanged switching. Tracking Iron–Gold uses 80% of the
+// S5 Novice scores from https://voltaic.gg/benchmarks/kovaaks_s5.
 export const categories = ["Tracking", "Clicking", "Switching"] as const;
 export type Category = (typeof categories)[number];
 type Targets = readonly [
@@ -24,34 +25,34 @@ export const definitions: Record<(typeof courses)[number][0], Definition> = {
   "VT Raw Control Novice S5": {
     group: "Tracking",
     novice: true,
-    targets: [2125, 2550, 2975, 3450, 3750, 4050, 4350, 4650, 4950, 5250],
+    targets: [1700, 2040, 2380, 2760, 3000, 3240, 3480, 3720, 3960, 4200],
   },
   "VT Controlsphere Novice S5": {
     group: "Tracking",
     novice: true,
-    targets: [1575, 1950, 2400, 2900, 3200, 3500, 3800, 4100, 4400, 4700],
+    targets: [1260, 1560, 1920, 2320, 2560, 2800, 3040, 3280, 3520, 3760],
   },
   "VT Ground Novice S5": {
     group: "Tracking",
     novice: true,
-    targets: [2100, 2500, 2825, 3100, 3350, 3600, 3850, 4100, 4350, 4600],
+    targets: [1680, 2000, 2260, 2480, 2680, 2880, 3080, 3280, 3480, 3680],
   },
   "VT Aether Novice S5": {
     group: "Tracking",
     novice: true,
-    targets: [1525, 1900, 2250, 2650, 2950, 3250, 3550, 3850, 4150, 4450],
+    targets: [1220, 1520, 1800, 2120, 2360, 2600, 2840, 3080, 3320, 3560],
   },
   "5 Sphere Hipfire Small": {
     group: "Clicking",
-    targets: [50, 60, 70, 80, 90, 100, 110, 120, 130, 140],
+    targets: [60, 72, 84, 96, 108, 120, 132, 144, 156, 168],
   },
   "1wall2targets_smallflicks 60s": {
     group: "Clicking",
-    targets: [45, 55, 65, 75, 85, 95, 105, 115, 125, 135],
+    targets: [54, 66, 78, 90, 102, 114, 126, 138, 150, 162],
   },
   "VT Pasu Novice S5 Small": {
     group: "Clicking",
-    targets: [400, 490, 570, 650, 730, 810, 890, 970, 1050, 1130],
+    targets: [480, 588, 684, 780, 876, 972, 1068, 1164, 1260, 1356],
   },
   "VT DotTS Novice S5 Small": {
     group: "Switching",

@@ -27,7 +27,7 @@ test("Every season course has ten ascending fixed thresholds and a capped Frame 
   }
 });
 test("Novice reference, interpolation, incomplete coverage and PB stability", () => {
-  const first = run(0, 2337.5, 2);
+  const first = run(0, 1870, 2);
   const r = summarize([
     first,
     run(0, 100, 1),
@@ -38,7 +38,7 @@ test("Novice reference, interpolation, incomplete coverage and PB stability", ()
   assert.equal(r.full, false);
   assert.equal(r.complete, -1);
   assert.equal(r.other.size, 1);
-  assert.equal(r.closest?.level?.gap, 212.5);
+  assert.equal(r.closest?.level?.gap, 170);
   assert.equal(summarize([first]).energy, r.energy);
   assert.equal(summarize([]).index, -1);
   assert.equal(summarize([run(0, 1298.5)]).index, -1);
@@ -62,14 +62,14 @@ test("Insights use ordered nonoverlapping windows and relative target gaps", () 
   const r = summarize(
     [
       ...Array.from({ length: 10 }, (_, i) => run(0, i < 5 ? 2000 : 2400, i)),
-      run(4, 46),
+      run(4, 50),
     ].reverse(),
   );
   assert.equal(r.rows[0].change, 20);
   assert.equal(r.steady?.variation, 0);
   assert.equal(r.closest?.name, courses[0][0]);
   assert.equal(r.improving.length, 1);
-  assert.equal(r.rows[4].level?.gap, 4);
+  assert.equal(r.rows[4].level?.gap, 10);
 });
 
 test("Target fill measures only the gap to the next rank", () => {
@@ -80,4 +80,15 @@ test("Target fill measures only the gap to the next rank", () => {
   assert.equal(rating(t[1], t).next, t[2]);
   assert.equal(rating(t[9], t).next, undefined);
   assert.equal(rating(-5, t).progress, 0);
+});
+
+test("Season 1 adjusted cutoffs change rank without changing the score", () => {
+  const r = summarize([run(0, 2298.5), run(4, 55), run(7, 650)]);
+  assert.equal(r.rows[0].level?.index, 1);
+  assert.equal(r.rows[0].level?.next, 2380);
+  assert.equal(r.rows[4].level?.index, -1);
+  assert.equal(r.rows[4].level?.next, 60);
+  assert.equal(r.rows[7].level?.index, 0);
+  assert.equal(r.rows[7].level?.next, 735);
+  assert.equal(r.rows[0].best, 2298.5);
 });

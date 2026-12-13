@@ -461,10 +461,11 @@ export default function Season({
             <a href="https://voltaic.gg/benchmarks/kovaaks_s5">
               Voltaic S5 Novice ↗
             </a>{" "}
-            provides Iron through Gold for the four tracking courses. All higher
-            tiers and every clicking and switching target are custom FRAME LAB
-            goals. Small variants are separate courses. Your rank here is a
-            FRAME LAB rank.
+            is the reference for Iron through Gold on the four tracking courses.
+            FRAME LAB sets these targets 20% lower. Across all ten tiers,
+            tracking cutoffs are 20% lower and clicking cutoffs are 20% higher
+            than the original Season 1 values. Switching is unchanged. All ranks
+            here are custom FRAME LAB ranks.
           </p>
           <p>
             Iron earns 100 energy. Each tier adds 100 up to Frame at 1,000.
@@ -529,7 +530,7 @@ export default function Season({
         </div>
         <small>
           {chosen.novice
-            ? "Voltaic S5 Novice through Gold · FRAME LAB above Gold"
+            ? "FRAME LAB tracking targets · Iron through Gold at 80% of Voltaic S5 Novice"
             : "Custom FRAME LAB targets"}
         </small>
       </article>

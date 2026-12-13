@@ -66,12 +66,12 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     await screen.findByText("Performance trend");
     assert.equal(
       document.querySelector(".rankLink img")?.getAttribute("src"),
-      "./ranks/iron.svg",
+      "./ranks/bronze.svg",
     );
     assert.ok(screen.getAllByText("2,298.5").length);
     fireEvent.click(screen.getByRole("link", { name: "Benchmarks" }));
     await screen.findByText("Complete Aim V2");
-    await screen.findByText("251.5 points to Bronze");
+    await screen.findByText("81.5 points to Silver");
     assert.equal(screen.queryByText("Performance trend"), null);
     assert.equal(
       screen
@@ -80,21 +80,21 @@ test("Folder input saves a historical run, refreshes both views, persists and de
       "true",
     );
     const meters = screen.getAllByRole("progressbar", {
-      name: "VT Raw Control Novice S5 to Bronze",
+      name: "VT Raw Control Novice S5 to Silver",
     });
     assert.equal(meters.length, 2);
     for (const meter of meters) {
-      assert.equal(meter.textContent, "40%");
-      assert.match(meter.getAttribute("aria-valuetext"), /251.5 points left/);
+      assert.equal(meter.textContent, "76%");
+      assert.match(meter.getAttribute("aria-valuetext"), /81.5 points left/);
       assert.ok(
         Math.abs(
           parseFloat(meter.parentElement.style.getPropertyValue("--progress")) -
-            40.8235,
+            76.0294,
         ) < 0.01,
       );
     }
     assert.equal(document.querySelectorAll(".rankTable .inProgress").length, 1);
-    assert.ok(screen.getAllByText("2,125").length > 1);
+    assert.ok(screen.getAllByText("1,700").length > 1);
     const icons = [
       "iron",
       "bronze",
@@ -129,7 +129,7 @@ test("Folder input saves a historical run, refreshes both views, persists and de
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     cleanup();
     draw();
-    await screen.findByText("251.5 points to Bronze");
+    await screen.findByText("81.5 points to Silver");
     fireEvent.click(screen.getByRole("link", { name: "Import" }));
     await waitFor(() => assert.equal(location.hash, "#import"));
     await upload();
