@@ -11,4 +11,16 @@ export const courses = [
 ] as const;
 export const minutes = courses.reduce((sum, [, time]) => sum + time, 0);
 export const courseKey = (name: string) =>
-  name.trim().toLowerCase().replace(/[ _]+/g, " ");
+  name
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+export function courseName(name: string) {
+  const key = courseKey(name);
+  return (
+    courses.find(([title]) => courseKey(title) === key)?.[0] || name.trim()
+  );
+}
+export function inSeason(name: string) {
+  return courses.some(([title]) => title === courseName(name));
+}

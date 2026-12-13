@@ -31,8 +31,8 @@ import { mean, sd, delta } from "../lib/stats";
 import { forget } from "../lib/folder";
 import { Charts, Consistency, fmt, pct, day } from "./chart";
 import Season from "./season";
-import { courses, minutes } from "../lib/season";
-import Ranks from "./ranks";
+import { courseName } from "../lib/season";
+
 import Importer from "./import";
 const nav = [
   "Overview",
@@ -102,7 +102,7 @@ export default function Dashboard() {
     [st, D] = useState<Store>(empty),
     [page, P] = useState("Overview"),
     [sel, A] = useState(""),
-    [days, T] = useState(30),
+    [days, T] = useState(0),
     [modal, M] = useState<string | Run>(""),
     [notice, N] = useState(""),
     [loading, L] = useState(true),
@@ -169,11 +169,11 @@ export default function Dashboard() {
     localStorage.setItem("mode", "local");
     await load("local");
   }
-  const runs = [...st.runs].sort((a, b) =>
-    a.started_at.localeCompare(b.started_at),
-  );
+  const runs = st.runs
+    .map((r) => ({ ...r, scenario: courseName(r.scenario) }))
+    .sort((a, b) => a.started_at.localeCompare(b.started_at));
   const names = [...new Set(runs.map((r) => r.scenario))],
-    scenario = names.includes(sel) ? sel : names[0] || "";
+    scenario = names.includes(sel) ? sel : runs.at(-1)?.scenario || "";
   const all = runs.filter((r) => r.scenario === scenario),
     cut = days ? Date.now() - days * 86400000 : 0,
     recent = all.filter((r) => +new Date(r.started_at) >= cut);
@@ -183,21 +183,22 @@ export default function Dashboard() {
       (all.length >= 5 ? mean(all.slice(0, 5).map((r) => r.score)) : NaN);
   const gear = [...st.equipment_profiles].sort(byDate),
     sessions = [...st.sessions].sort(byDate).reverse();
-  const gains = names
-    .map((name, i) => {
-      const a = runs
-        .filter((r) => r.scenario === name && +new Date(r.started_at) >= cut)
-        .map((r) => r.score);
-      return {
-        name,
-        i,
-        v:
-          a.length >= 10
-            ? delta(mean(a.slice(-5)), mean(a.slice(-10, -5)))
-            : NaN,
-      };
-    })
-    .sort((a, b) => b.v - a.v);
+  const groups = new Map<string, number[]>();
+  for (const r of runs) {
+    if (+new Date(r.started_at) < cut) continue;
+    if (!groups.has(r.scenario)) groups.set(r.scenario, []);
+    groups.get(r.scenario)!.push(r.score);
+  }
+  const gains = Array.from(groups, ([name, a], i) => ({
+    name,
+    i,
+    v: a.length >= 10 ? delta(mean(a.slice(-5)), mean(a.slice(-10, -5))) : NaN,
+    last: a.at(-1)!,
+  })).sort(
+    (a, b) =>
+      (Number.isFinite(b.v) ? b.v : -Infinity) -
+      (Number.isFinite(a.v) ? a.v : -Infinity),
+  );
   async function save(table: keyof Store, rows: Row[]) {
     const { next } = await write(id, st, table, rows);
     D(next);
@@ -525,32 +526,15 @@ export default function Dashboard() {
                 </select>
               </label>
             )}
-            {page !== "Settings" && action}
+            {["Overview", "Benchmarks"].includes(page) && (
+              <a href="#import" className="primary importlink">
+                <Upload />
+                Import stats
+              </a>
+            )}
+            {!["Settings", "Overview", "Import"].includes(page) && action}
           </div>
         </header>
-        {["Overview", "Benchmarks", "Import"].includes(page) && (
-          <div className="season">
-            <div>
-              <strong>Complete Aim V2</strong>
-              <span>
-                Season 1 · {courses.length} courses · {minutes} min
-              </span>
-            </div>
-            {page !== "Import" && (
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  location.hash = "import";
-                  if (sample) void start();
-                }}
-              >
-                <Upload />
-                Stats folder
-              </button>
-            )}
-          </div>
-        )}
         {sample && (
           <div className="sample">
             <span>
@@ -563,8 +547,15 @@ export default function Dashboard() {
           </div>
         )}
         {!modal && banner}
-        {["Overview", "Benchmarks"].includes(page) && (
-          <Season runs={sample ? [] : runs} />
+        {page === "Benchmarks" && (
+          <Season
+            runs={runs}
+            select={(name) => {
+              A(name);
+              T(0);
+              location.hash = "analytics";
+            }}
+          />
         )}
         {db && runs.length >= 5000 && (
           <p>
@@ -572,16 +563,48 @@ export default function Dashboard() {
             records.
           </p>
         )}
-        {["Overview", "Analytics", "Benchmarks"].includes(page) &&
-          !scenario && (
-            <article>
-              <h2>No runs yet</h2>
+        {page === "Overview" && !scenario && (
+          <article className="welcome">
+            <div>
+              <small className="eyebrow">FRAME LAB / GETTING STARTED</small>
+              <h2>Bring in your first scores</h2>
               <p>
-                New courses appear automatically when you{" "}
-                <a href="#import">import KovaaK’s files</a>.
+                Choose your KovaaK’s Stats folder to see your latest run,
+                personal bests and trends here.
               </p>
-            </article>
-          )}
+              <div className="buttons">
+                <a href="#import" className="primary importlink">
+                  <Upload />
+                  Choose files or folder
+                </a>
+                {action}
+              </div>
+            </div>
+            <div className="art" aria-hidden="true">
+              <Orbit size={150} strokeWidth={0.8} />
+            </div>
+          </article>
+        )}
+        {page === "Overview" && !scenario && (
+          <a className="previewSeason" href="#benchmarks">
+            <Trophy />
+            Complete Aim V2 · 9 courses · 30 min <ChevronRight />
+          </a>
+        )}
+        {page === "Analytics" && !scenario && (
+          <article>Import a score to view your statistics.</article>
+        )}
+        {page === "Overview" && scenario && (
+          <div className="row context">
+            <span>
+              Showing <b>{scenario}</b>
+            </span>
+            <a href="#history">
+              {runs.length} saved runs · {names.length} scenarios{" "}
+              <ChevronRight />
+            </a>
+          </div>
+        )}
         {scenario && ["Overview", "Analytics"].includes(page) && (
           <>
             {page === "Analytics" && (
@@ -620,8 +643,10 @@ export default function Dashboard() {
                 {page === "Overview" && (
                   <article className="moves">
                     <h2>Scenario changes</h2>
-                    <small>Latest 5 vs. previous 5 runs</small>
-                    {gains.slice(0, 5).map(({ name, i, v }) => {
+                    <small>
+                      Last 5 vs. previous 5 · Latest score if under 10
+                    </small>
+                    {gains.slice(0, 5).map(({ name, i, v, last }) => {
                       const Icon = badges[i % 5],
                         Arrow = v < 0 ? ArrowDownRight : ArrowUpRight;
                       return (
@@ -637,7 +662,7 @@ export default function Dashboard() {
                           {name}
                           <span className={v < 0 ? "red" : "green"}>
                             {isFinite(v) && <Arrow />}
-                            {pct(v)}
+                            {isFinite(v) ? pct(v) : fmt(last)}
                           </span>
                         </button>
                       );
@@ -678,12 +703,6 @@ export default function Dashboard() {
               </p>
             </article>
           </>
-        )}
-        {scenario && ["Overview", "Benchmarks"].includes(page) && (
-          <Ranks
-            compact={page === "Overview"}
-            runs={page === "Overview" ? all : runs}
-          />
         )}
         {page === "Benchmarks" && scenario && (
           <article>
@@ -842,7 +861,15 @@ export default function Dashboard() {
                   seconds: ((performance.now() - t) / 1000).toFixed(2),
                 };
                 const updated = await write(id, next, "imports", [result]);
-                D(db && !sample ? await read(id) : updated.next);
+                const stored = db && !sample ? await read(id) : updated.next;
+                D(stored);
+                if (rows.length) {
+                  const newest = rows.reduce((a, b) =>
+                    a.started_at > b.started_at ? a : b,
+                  );
+                  A(courseName(newest.scenario));
+                  T(0);
+                }
                 N(
                   n +
                     " inserted · " +

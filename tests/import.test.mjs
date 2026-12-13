@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import { JSDOM } from "jsdom";
+import React from "react";
+test("Folder input saves a historical run, refreshes both views, persists and deduplicates", async () => {
+  const dom = new JSDOM("<body></body>", {
+    url: "https://example.org/#import",
+    pretendToBeVisual: true,
+  });
+  for (const k of [
+    "window",
+    "document",
+    "localStorage",
+    "location",
+    "HTMLElement",
+    "Element",
+    "Node",
+    "MutationObserver",
+    "getComputedStyle",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+  ])
+    globalThis[k] = dom.window[k];
+  dom.window.HTMLElement.prototype.getBoundingClientRect = () => ({
+    width: 500,
+    height: 240,
+    x: 0,
+    y: 0,
+    top: 0,
+    bottom: 240,
+    left: 0,
+    right: 500,
+  });
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  };
+  Object.defineProperty(
+    dom.window.HTMLInputElement.prototype,
+    "webkitdirectory",
+    { writable: true, value: false },
+  );
+  const { render, fireEvent, screen, cleanup, waitFor } =
+    await import("@testing-library/react");
+  const { default: Dashboard } = await import("../app/dashboard.tsx");
+  const draw = () => render(React.createElement(Dashboard));
+  const file = new File(
+    [
+      "Kill #,Timestamp,Bot\r\n1,0.3,Target\r\n2,0.4,Target\r\n\r\nScore:,1298.5\nScenario:,VT Raw Control Novice S5",
+    ],
+    "VT Raw Control Novice S5 - Challenge - 2025.01.01-11.13.00 Stats.csv",
+  );
+  async function upload() {
+    const picker = await screen.findByLabelText("Choose Stats directory");
+    assert.equal(picker.webkitdirectory, true);
+    fireEvent.change(picker, { target: { files: [file] } });
+  }
+  try {
+    draw();
+    await upload();
+    await screen.findAllByText(/1 inserted/);
+    fireEvent.click(screen.getByRole("link", { name: "Overview" }));
+    await screen.findByText("Performance trend");
+    assert.ok(screen.getAllByText("1,298.5").length);
+    fireEvent.click(screen.getByRole("link", { name: "Benchmarks" }));
+    await screen.findByText("Complete Aim V2");
+    await screen.findByText("Iron");
+    assert.equal(screen.queryByText("Performance trend"), null);
+    cleanup();
+    draw();
+    await screen.findByText("Iron");
+    fireEvent.click(screen.getByRole("link", { name: "Import" }));
+    await waitFor(() => assert.equal(location.hash, "#import"));
+    await upload();
+    await screen.findAllByText(/0 inserted · 1 duplicates/);
+  } finally {
+    cleanup();
+    dom.window.close();
+  }
+});

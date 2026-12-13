@@ -34,3 +34,8 @@ Import Framexman/frame-lab in Vercel with the Next.js preset, main as production
 
 ## Remaining limitations
 Hosted Supabase and Vercel require account configuration. Cloud dashboard reads at most the newest 5,000 runs in pages of 500. Statistics and PBs are limited to loaded rows. JSON export queries every page. Local datasets are held in browser memory. Large collections need server aggregates and paged search. No background daemon, leaderboard calls, custom rate limiter or hardened CSP. Review real export samples and run browser and hosted auth tests before production use.
+
+## Checking an import
+After selecting a folder, check the saved count and open **View scores**. Overview follows the newest run in a fresh import and starts with all dates. Benchmarks separates the Season 1 board from Other scenarios. Matching ignores spacing, punctuation and case but preserves differences such as difficulty and target size.
+
+If an older upload showed no results, select the same folder again. The parser now handles mixed Windows and Unix line endings within a single Stats.csv. Duplicate fingerprints are skipped. If zero scores are recognized, expand File details to see which files failed. Use the same browser profile and site address to access previously saved data.

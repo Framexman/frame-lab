@@ -9,7 +9,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "dev": "next dev",
     "build": "next build --webpack",
     "lint": "biome lint app lib tests --diagnostic-level=error"
@@ -45,10 +45,13 @@
     "@biomejs/biome": "^2.6.11",
     "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.66.0",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.2.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"

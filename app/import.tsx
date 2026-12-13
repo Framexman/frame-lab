@@ -1,5 +1,6 @@
 import { useRef, useEffectEvent, useEffect, useState } from "react";
 import { UploadCloud, FolderOpen } from "lucide-react";
+import { courseName, inSeason } from "../lib/season";
 import { csv } from "../lib/kovaaks/csv-parser";
 import { perf } from "../lib/kovaaks/perf-parser";
 import { Run, Row, unique, fingerprint } from "../lib/data";
@@ -49,10 +50,13 @@ export default function Importer({
       warnings: string[] = [],
       errors: string[] = [];
     let unsupported = 0;
+    let scanned = 0;
     for (const f of files.sort(
       (a, b) =>
         Number(b.name.endsWith(".perf")) - Number(a.name.endsWith(".perf")),
     )) {
+      if (++scanned % 25 === 0)
+        S("Reading " + scanned + " of " + files.length + " files…");
       try {
         if (!/\.(csv|perf)$/i.test(f.name)) {
           unsupported++;
@@ -86,7 +90,8 @@ export default function Importer({
       errors,
       warnings: [...new Set(warnings)],
     };
-    I(info);
+    const matches = rows.filter((r) => inSeason(r.scenario)).length;
+    const names = [...new Set(rows.map((r) => courseName(r.scenario)))];
     try {
       if (rows.length && (!autoScan || fresh.length)) {
         await latest.current(fresh, {
@@ -101,10 +106,21 @@ export default function Importer({
             "Rescan",
         });
       }
-      S(errors.length ? "Some entries could not be read." : "Scan complete");
+      I({ ...info, matches, names });
+      S(
+        !rows.length
+          ? "No scores saved. Check the file details below."
+          : errors.length
+            ? "Some entries could not be read."
+            : "Scan complete",
+      );
       return true;
-    } catch {
-      S("Import interrupted. Rescan to retry.");
+    } catch (err) {
+      S(
+        err instanceof Error
+          ? "Could not save scores. " + err.message
+          : "Import interrupted. Rescan to retry.",
+      );
       return false;
     } finally {
       lock.current = false;
@@ -181,6 +197,63 @@ export default function Importer({
         folders are checked every 15 seconds while FRAME LAB is open. Background
         tabs may pause.
       </p>
+      <p role="status">
+        {handle && <b>{handle.name} · </b>}
+        {status}
+      </p>
+      {info && (
+        <section
+          className={"outcome" + (!info.valid ? " problem" : "")}
+          aria-live="polite"
+        >
+          <h2>
+            {!info.valid
+              ? "No valid runs"
+              : info.fresh.length
+                ? info.fresh.length + " new runs saved"
+                : "Already imported"}
+          </h2>
+          <p>
+            {info.files} files · {info.valid} valid runs · {info.duplicates}{" "}
+            duplicates · {info.unsupported} unsupported · {info.errors.length}{" "}
+            errors
+          </p>
+          {!!info.valid && (
+            <>
+              <p>
+                {info.matches} of {info.valid} runs match Season 1.{" "}
+                {info.valid > info.matches
+                  ? "Other scores appear under Other scenarios."
+                  : ""}
+              </p>
+              <p>
+                {info.names.slice(0, 3).join(" · ")}
+                {info.names.length > 3
+                  ? " and " + (info.names.length - 3) + " more"
+                  : ""}
+              </p>
+              <a href="#overview">View scores →</a>
+              <a href="#benchmarks">View benchmarks →</a>
+            </>
+          )}
+          {!info.valid && (
+            <p>
+              Choose the stats folder containing individual Challenge Stats.csv
+              files. Extract ZIP archives first.
+            </p>
+          )}
+          {!!(info.warnings.length + info.errors.length) && (
+            <details open={!info.valid}>
+              <summary>File details</summary>
+              {Array.from(new Set<string>(info.errors.concat(info.warnings)))
+                .slice(0, 10)
+                .map((m) => (
+                  <p key={m}>{m}</p>
+                ))}
+            </details>
+          )}
+        </section>
+      )}
       <div className="folderActions">
         {"webkitdirectory" in document.createElement("input") && (
           <>
@@ -269,26 +342,6 @@ export default function Importer({
           />
         </label>
       </fieldset>
-      <p role="status">
-        {handle && <b>{handle.name} · </b>}
-        {status}
-      </p>
-      {info && (
-        <>
-          <h2>Scan results</h2>
-          <p>
-            {info.files} files · {info.valid} valid runs · {info.duplicates}{" "}
-            duplicates · {info.unsupported} unsupported · {info.errors.length}{" "}
-            errors · {info.fresh.length} new runs
-          </p>
-          {Array.from(new Set<string>(info.warnings.concat(info.errors)))
-            .slice(0, 10)
-            .map((m) => (
-              <p key={m}>{m}</p>
-            ))}
-          <a href="#benchmarks">View updated ranks →</a>
-        </>
-      )}
       <p>
         CSV header example · scenario,started_at,score,accuracy
         <br />

@@ -6,27 +6,25 @@ test("local dashboard, CSV fallback, duplicate, search, export and deletion", as
     Reflect.deleteProperty(window, "showDirectoryPicker");
   });
   await page.goto(process.env.TEST_LOCAL_URL || "http://localhost:3000");
-  await expect(page.getByText("Season 1 routine")).toBeVisible()
+  await expect(page.getByText("Season 1 routine")).toBeVisible();
   await page.getByRole("link", { name: "Import", exact: true }).click();
   await expect(page.getByText("Connect Stats folder")).toHaveCount(0);
   const upload = () =>
-    page
-      .locator("input[accept]")
-      .setInputFiles({
-        name: "test.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from(
-          "scenario,score,started_at\nGrid,100,2026-01-01T00:00:00Z",
-        ),
-      });
+    page.locator("input[accept]").setInputFiles({
+      name: "test.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "scenario,score,started_at\nGrid,100,2026-01-01T00:00:00Z",
+      ),
+    });
   await upload();
-  await expect(page.getByText("Scan results")).toBeVisible();
+  await expect(page.getByText("1 new runs saved")).toBeVisible();
 
   await expect(
     page.getByRole("status").filter({ hasText: "1 inserted" }),
   ).toBeVisible();
   await upload();
-  await expect(page.getByText(/1 duplicates .*0 new runs/)).toBeVisible();
+  await expect(page.getByText(/1 duplicates/)).toBeVisible();
   await page.getByRole("link", { name: "History", exact: true }).click();
   await page.getByRole("searchbox").fill("Grid");
   await expect(page.getByRole("cell", { name: "100" })).toBeVisible();

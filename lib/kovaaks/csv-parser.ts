@@ -2,7 +2,10 @@ import Papa from "papaparse";
 import { schema, type Result } from "../data";
 export function csv(input: string, filename = ""): Result {
   const result: Result = { success: false, data: [], warnings: [], errors: [] };
+  // Stats.csv can switch from CRLF in the kill table to LF in its summary.
+  input = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const { data, errors } = Papa.parse<string[]>(input, {
+    newline: "\n",
     skipEmptyLines: "greedy",
     delimiter: input
       .split(/\r?\n/)

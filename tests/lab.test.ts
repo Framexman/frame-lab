@@ -143,25 +143,55 @@ test("Stats directory detects a new course on rescan and skips unrelated files",
   current.push(entries[1]);
   assert.equal((await scan(handle)).length, 2);
 });
-import {droppedFiles} from "../lib/folder"
-import {courses,minutes,courseKey} from "../lib/season"
-test("Folder drop drains all batches and maps nine Stats files to Season 1",async()=>{
- const entries=courses.map(([name],i)=>{
- const filename=name+" - Challenge - 2026.08.01-13.31.56 Stats.csv"
- return {name:filename,isDirectory:false,file:(accept:(file:File)=>void)=>accept(new File(["Score:,"+(100+i)+",\r\nAccuracy:,N/A,"],filename))}
- })
- const pages=[entries.slice(0,2),entries.slice(2),[]]
- const directory={isDirectory:true,createReader:()=>({readEntries:(accept:(items:unknown[])=>void)=>accept(pages.shift()!)})}
- const files=await droppedFiles({items:[{webkitGetAsEntry:()=>directory}]} as unknown as DataTransfer)
- assert.equal(files.length,9)
- assert.equal(minutes,30)
- for(const [i,file] of files.entries()){
- const result=csv(await file.text(),file.name)
- assert.equal(result.data[0].score,100+i)
- assert.equal(courseKey(result.data[0].scenario),courseKey(courses[i][0]))
- }
-})
-test("Regional Stats file and copied filename",()=>{
- const row=csv("Score:;124,5;\nScenario:;Grid;","Grid - Challenge - 2026.08.01-13.31.56 Stats (1).csv")
- assert.equal(row.data[0].score,124.5)
-})
+import { droppedFiles } from "../lib/folder";
+import { courses, minutes, courseKey } from "../lib/season";
+test("Folder drop drains all batches and maps nine Stats files to Season 1", async () => {
+  const entries = courses.map(([name], i) => {
+    const filename = name + " - Challenge - 2026.08.01-13.31.56 Stats.csv";
+    return {
+      name: filename,
+      isDirectory: false,
+      file: (accept: (file: File) => void) =>
+        accept(
+          new File(["Score:," + (100 + i) + ",\r\nAccuracy:,N/A,"], filename),
+        ),
+    };
+  });
+  const pages = [entries.slice(0, 2), entries.slice(2), []];
+  const directory = {
+    isDirectory: true,
+    createReader: () => ({
+      readEntries: (accept: (items: unknown[]) => void) =>
+        accept(pages.shift()!),
+    }),
+  };
+  const files = await droppedFiles({
+    items: [{ webkitGetAsEntry: () => directory }],
+  } as unknown as DataTransfer);
+  assert.equal(files.length, 9);
+  assert.equal(minutes, 30);
+  for (const [i, file] of files.entries()) {
+    const result = csv(await file.text(), file.name);
+    assert.equal(result.data[0].score, 100 + i);
+    assert.equal(courseKey(result.data[0].scenario), courseKey(courses[i][0]));
+  }
+});
+test("Regional Stats file and copied filename", () => {
+  const row = csv(
+    "Score:;124,5;\nScenario:;Grid;",
+    "Grid - Challenge - 2026.08.01-13.31.56 Stats (1).csv",
+  );
+  assert.equal(row.data[0].score, 124.5);
+});
+test("mixed CRLF kill rows and LF score summary in KovaaK exports", () => {
+  const input =
+    "Kill #,Timestamp,Bot\r\n" +
+    "1,0.3,Target\r\n".repeat(20) +
+    "\r\nScore:,432.50\nScenario:,VT Ground Novice S5\n";
+  const result = csv(
+    input,
+    "VT Ground Novice S5 - Challenge - 2025.01.01-12.00.00 Stats.csv",
+  );
+  assert.equal(result.data[0].score, 432.5);
+  assert.equal(result.data[0].scenario, "VT Ground Novice S5");
+});
